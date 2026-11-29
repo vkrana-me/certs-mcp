@@ -1,0 +1,259 @@
+{
+  "id": "aws-clf-c02",
+  "name": "AWS Certified Cloud Practitioner",
+  "vendor": "AWS",
+  "code": "CLF-C02",
+  "description": "Foundational certification validating overall understanding of the AWS Cloud: concepts, security, core services, and billing.",
+  "examInfo": {
+    "durationMinutes": 90,
+    "questionCount": 65,
+    "passingScore": "700/1000",
+    "format": "Multiple choice and multiple response",
+    "officialUrl": "https://aws.amazon.com/certification/certified-cloud-practitioner/"
+  },
+  "domains": [
+    { "id": "concepts", "name": "Cloud Concepts", "weight": 24 },
+    { "id": "security", "name": "Security and Compliance", "weight": 30 },
+    { "id": "technology", "name": "Cloud Technology and Services", "weight": 34 },
+    { "id": "billing", "name": "Billing, Pricing, and Support", "weight": 12 }
+  ],
+  "topics": [
+    {
+      "id": "cloud-benefits",
+      "domain": "concepts",
+      "title": "Benefits of the AWS Cloud",
+      "content": "Cloud computing is on-demand delivery of IT resources over the internet with pay-as-you-go pricing.\n\nThe classic advantages AWS lists:\n\n1. **Trade fixed expense for variable expense** – pay only for what you consume instead of investing up front in data centers.\n2. **Benefit from massive economies of scale** – aggregated usage lets AWS lower prices.\n3. **Stop guessing capacity** – scale up or down in minutes.\n4. **Increase speed and agility** – new resources are a click away.\n5. **Stop spending money running and maintaining data centers** – focus on customers, not racking servers.\n6. **Go global in minutes** – deploy to multiple Regions quickly.",
+      "keyPoints": [
+        "CapEx → OpEx shift",
+        "Elasticity = scale with demand automatically",
+        "Agility = faster experimentation"
+      ],
+      "references": ["https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html"]
+    },
+    {
+      "id": "well-architected",
+      "domain": "concepts",
+      "title": "AWS Well-Architected Framework",
+      "content": "The Well-Architected Framework has **six pillars**:\n\n- **Operational Excellence** – run and monitor systems, improve processes.\n- **Security** – protect data, systems, assets.\n- **Reliability** – recover from failure, meet demand.\n- **Performance Efficiency** – use resources efficiently as demand changes.\n- **Cost Optimization** – avoid unnecessary cost.\n- **Sustainability** – minimize environmental impact.",
+      "keyPoints": ["Six pillars", "Sustainability is the newest pillar", "Well-Architected Tool reviews workloads"]
+    },
+    {
+      "id": "shared-responsibility",
+      "domain": "security",
+      "title": "Shared Responsibility Model",
+      "content": "AWS is responsible for security **of** the cloud: hardware, global infrastructure, facilities, and the virtualization layer.\n\nThe customer is responsible for security **in** the cloud: data, IAM, guest OS patching (on EC2), network and firewall configuration (security groups), client- and server-side encryption.\n\nThe split shifts with the service type. For managed services such as Amazon RDS or AWS Lambda, AWS also patches the OS/runtime; the customer still owns data and access.",
+      "keyPoints": [
+        "AWS: physical security, hypervisor, managed-service patching",
+        "Customer: data, IAM, security groups, EC2 guest OS",
+        "Shared controls: patch management, configuration management, awareness & training"
+      ],
+      "references": ["https://aws.amazon.com/compliance/shared-responsibility-model/"]
+    },
+    {
+      "id": "iam-basics",
+      "domain": "security",
+      "title": "IAM Fundamentals",
+      "content": "AWS Identity and Access Management (IAM) controls who can do what.\n\n- **Users** – long-term identities for people or apps.\n- **Groups** – collections of users sharing permissions.\n- **Roles** – identities assumed temporarily; preferred for services and federation.\n- **Policies** – JSON documents that allow or deny actions on resources.\n\nBest practices: protect the root user with MFA and do not use it for daily tasks, grant least privilege, prefer roles and temporary credentials over access keys.",
+      "keyPoints": ["Least privilege", "MFA on root", "Roles over long-lived keys", "Explicit deny wins"]
+    },
+    {
+      "id": "global-infrastructure",
+      "domain": "technology",
+      "title": "Global Infrastructure",
+      "content": "- **Region** – a geographic area containing multiple isolated Availability Zones. Choose based on compliance, latency, service availability, and price.\n- **Availability Zone (AZ)** – one or more discrete data centers with redundant power and networking. Deploy across AZs for high availability.\n- **Edge locations** – used by Amazon CloudFront and Route 53 to cache content close to users.\n- **Local Zones / Wavelength / Outposts** – extend AWS closer to users or on-premises.",
+      "keyPoints": ["Multi-AZ = high availability", "Multi-Region = disaster recovery / global reach", "Edge = CDN caching"]
+    },
+    {
+      "id": "pricing-models",
+      "domain": "billing",
+      "title": "EC2 Pricing Models",
+      "content": "- **On-Demand** – pay per second/hour, no commitment. Good for unpredictable, short workloads.\n- **Savings Plans** – commit to $/hour for 1 or 3 years for large discounts across instance families.\n- **Reserved Instances** – commit to a specific instance configuration for 1 or 3 years.\n- **Spot Instances** – use spare capacity at up to 90% off; can be interrupted with a two-minute warning.\n- **Dedicated Hosts** – physical server for you; helps with licensing and compliance.",
+      "keyPoints": ["Spot = cheapest, interruptible", "Savings Plans = flexible commitment", "Dedicated Hosts = BYOL licensing"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "clf-001",
+      "domain": "concepts",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "A startup wants to avoid buying servers up front and pay only for the compute it actually uses. Which cloud benefit does this describe?",
+      "options": [
+        { "id": "a", "text": "Trade fixed expense for variable expense" },
+        { "id": "b", "text": "Go global in minutes" },
+        { "id": "c", "text": "Increase speed and agility" },
+        { "id": "d", "text": "Benefit from economies of scale" }
+      ],
+      "answer": ["a"],
+      "explanation": "Paying per use instead of investing up front in hardware is trading capital (fixed) expense for variable expense."
+    },
+    {
+      "id": "clf-002",
+      "domain": "concepts",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Which Well-Architected pillar focuses on the ability of a workload to recover from infrastructure or service disruptions?",
+      "options": [
+        { "id": "a", "text": "Performance Efficiency" },
+        { "id": "b", "text": "Reliability" },
+        { "id": "c", "text": "Operational Excellence" },
+        { "id": "d", "text": "Sustainability" }
+      ],
+      "answer": ["b"],
+      "explanation": "Reliability covers recovering from failures and meeting demand. Performance Efficiency is about using resources efficiently."
+    },
+    {
+      "id": "clf-003",
+      "domain": "concepts",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO are pillars of the AWS Well-Architected Framework?",
+      "options": [
+        { "id": "a", "text": "Cost Optimization" },
+        { "id": "b", "text": "Scalability" },
+        { "id": "c", "text": "Sustainability" },
+        { "id": "d", "text": "Elasticity" },
+        { "id": "e", "text": "Availability" }
+      ],
+      "answer": ["a", "c"],
+      "explanation": "The six pillars are Operational Excellence, Security, Reliability, Performance Efficiency, Cost Optimization, and Sustainability. Scalability, elasticity, and availability are design characteristics, not pillars."
+    },
+    {
+      "id": "clf-004",
+      "domain": "security",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Under the shared responsibility model, who is responsible for patching the guest operating system on an Amazon EC2 instance?",
+      "options": [
+        { "id": "a", "text": "AWS" },
+        { "id": "b", "text": "The customer" },
+        { "id": "c", "text": "Both AWS and the customer equally" },
+        { "id": "d", "text": "The AWS Partner that sold the instance" }
+      ],
+      "answer": ["b"],
+      "explanation": "EC2 is IaaS: the customer manages the guest OS, including patches. AWS manages the host and hypervisor."
+    },
+    {
+      "id": "clf-005",
+      "domain": "security",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO are AWS responsibilities under the shared responsibility model?",
+      "options": [
+        { "id": "a", "text": "Physical security of data centers" },
+        { "id": "b", "text": "Configuring security group rules" },
+        { "id": "c", "text": "Maintaining the virtualization layer" },
+        { "id": "d", "text": "Encrypting customer data at rest" },
+        { "id": "e", "text": "Managing IAM user permissions" }
+      ],
+      "answer": ["a", "c"],
+      "explanation": "AWS secures the infrastructure: facilities and the hypervisor. Security groups, encryption choices, and IAM are customer responsibilities."
+    },
+    {
+      "id": "clf-006",
+      "domain": "security",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "What is the recommended practice for the AWS account root user?",
+      "options": [
+        { "id": "a", "text": "Use it for daily administration so actions are centrally logged" },
+        { "id": "b", "text": "Share its credentials with the operations team" },
+        { "id": "c", "text": "Enable MFA and use it only for tasks that require root" },
+        { "id": "d", "text": "Delete it after creating an IAM admin user" }
+      ],
+      "answer": ["c"],
+      "explanation": "Protect the root user with MFA and reserve it for the few tasks that need it. It cannot be deleted."
+    },
+    {
+      "id": "clf-007",
+      "domain": "security",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "An application on EC2 needs to read objects from an S3 bucket. What is the most secure way to grant access?",
+      "options": [
+        { "id": "a", "text": "Store an IAM user's access keys in the application config" },
+        { "id": "b", "text": "Attach an IAM role to the EC2 instance with S3 read permissions" },
+        { "id": "c", "text": "Make the bucket public" },
+        { "id": "d", "text": "Use the root user's access keys" }
+      ],
+      "answer": ["b"],
+      "explanation": "Instance roles provide automatically rotated temporary credentials, avoiding long-lived keys on the instance."
+    },
+    {
+      "id": "clf-008",
+      "domain": "technology",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "A company wants its application to keep running if a single data center fails. What should it do?",
+      "options": [
+        { "id": "a", "text": "Deploy across multiple Availability Zones" },
+        { "id": "b", "text": "Use a larger instance type" },
+        { "id": "c", "text": "Deploy to an edge location" },
+        { "id": "d", "text": "Enable detailed CloudWatch monitoring" }
+      ],
+      "answer": ["a"],
+      "explanation": "Availability Zones are isolated from one another, so spreading across AZs protects against a single data-center failure."
+    },
+    {
+      "id": "clf-009",
+      "domain": "technology",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Which service uses edge locations to cache content closer to end users for lower latency?",
+      "options": [
+        { "id": "a", "text": "Amazon EBS" },
+        { "id": "b", "text": "AWS Direct Connect" },
+        { "id": "c", "text": "Amazon CloudFront" },
+        { "id": "d", "text": "Amazon VPC" }
+      ],
+      "answer": ["c"],
+      "explanation": "CloudFront is AWS's CDN and serves cached content from edge locations."
+    },
+    {
+      "id": "clf-010",
+      "domain": "technology",
+      "type": "multi",
+      "difficulty": "hard",
+      "question": "Which TWO factors should be considered when choosing an AWS Region?",
+      "options": [
+        { "id": "a", "text": "Data residency and compliance requirements" },
+        { "id": "b", "text": "Number of IAM users in the account" },
+        { "id": "c", "text": "Latency to end users" },
+        { "id": "d", "text": "The AWS Support plan level" },
+        { "id": "e", "text": "Size of the root user's password" }
+      ],
+      "answer": ["a", "c"],
+      "explanation": "Region choice depends on compliance, proximity to users, service availability, and pricing. IAM and Support plans are global/account-level."
+    },
+    {
+      "id": "clf-011",
+      "domain": "billing",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "A batch job can tolerate interruptions and must run as cheaply as possible. Which EC2 purchasing option fits best?",
+      "options": [
+        { "id": "a", "text": "On-Demand Instances" },
+        { "id": "b", "text": "Dedicated Hosts" },
+        { "id": "c", "text": "Spot Instances" },
+        { "id": "d", "text": "Reserved Instances" }
+      ],
+      "answer": ["c"],
+      "explanation": "Spot offers the deepest discounts in exchange for possible interruption, a good fit for fault-tolerant batch work."
+    },
+    {
+      "id": "clf-012",
+      "domain": "billing",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "A company must use existing per-socket server software licenses on AWS. Which option supports this?",
+      "options": [
+        { "id": "a", "text": "Spot Instances" },
+        { "id": "b", "text": "Dedicated Hosts" },
+        { "id": "c", "text": "Savings Plans" },
+        { "id": "d", "text": "AWS Free Tier" }
+      ],
+      "answer": ["b"],
+      "explanation": "Dedicated Hosts give visibility into physical sockets and cores, enabling bring-your-own-license scenarios."
+    }
+  ]
+}
