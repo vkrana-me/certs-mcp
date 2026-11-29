@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppContext } from "./context.js";
 import { domainStats, weakDomains } from "./practice/stats.js";
 
-export function registerPrompts(server: McpServer, { certs, progress }: AppContext) {
+export function registerPrompts(server: McpServer, { certs, choice }: AppContext) {
   server.registerPrompt(
     "study_plan",
     {
@@ -17,7 +17,7 @@ export function registerPrompts(server: McpServer, { certs, progress }: AppConte
     },
     ({ certId, weeks, hoursPerWeek }) => {
       const cert = certs.require(certId);
-      const stats = domainStats(cert, progress.cert(certId));
+      const stats = domainStats(cert, choice.active()?.cert(certId) ?? { questions: {}, sessions: [], topicsRead: {} });
       const weak = weakDomains(stats).slice(0, 3).map((d) => d.domainName);
       return {
         messages: [
@@ -58,7 +58,8 @@ export function registerPrompts(server: McpServer, { certs, progress }: AppConte
             type: "text",
             text:
               `Quiz me on ${certId}${domain ? ` (domain ${domain})` : ""} with ${count ?? "10"} questions. ` +
-              "Call start_practice, show one question at a time with lettered options, wait for my answer, " +
+              "If you have not yet, ask me whether to save my progress (nickname or email) or practice as a guest, and call set_progress_mode. " +
+              "Then call start_practice, show one question at a time with lettered options, wait for my answer, " +
               "then call submit_answer and explain the result. Never reveal the answer before I respond.",
           },
         },

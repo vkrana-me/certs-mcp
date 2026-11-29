@@ -6,6 +6,8 @@ import { registerPrompts } from "./prompts.js";
 import { registerResources } from "./resources.js";
 import { CertStore } from "./store/certStore.js";
 import { ProgressStore } from "./store/progressStore.js";
+import { ProgressChoice } from "./context.js";
+import { registerProfileTools } from "./tools/profile.js";
 import { registerCatalogTools } from "./tools/catalog.js";
 import { registerPracticeTools } from "./tools/practice.js";
 import { registerProgressTools } from "./tools/progress.js";
@@ -19,11 +21,13 @@ export function createServer(ctx: AppContext): McpServer {
     {
       instructions:
         "Study and practice tech certifications. Start with list_certifications, then get_certification. " +
-        "Use read_topic to study and start_practice/submit_answer to quiz. During quizzes never reveal the answer " +
+        "Before practicing, offer the user two options: save progress under a nickname or email, or practice as a guest; " +
+        "record the answer with set_progress_mode. Use read_topic to study and start_practice/submit_answer to quiz. During quizzes never reveal the answer " +
         "before the user responds.",
     },
   );
   registerCatalogTools(server, ctx);
+  registerProfileTools(server, ctx);
   registerPracticeTools(server, ctx);
   registerProgressTools(server, ctx);
   registerResources(server, ctx);
@@ -33,6 +37,11 @@ export function createServer(ctx: AppContext): McpServer {
 
 export async function createContext(config: Config): Promise<AppContext> {
   const certs = await CertStore.load(config.dataDirs);
-  const progress = await ProgressStore.open(config.progressFile);
-  return { certs, progress, sessions: new SessionManager(certs, progress) };
+  const store = await ProgressStore.open(config.progressFile);
+  const choice = new ProgressChoice(store);
+  if (config.profile) {
+    if (config.profile.toLowerCase() === "guest") choice.chooseGuest();
+    else choice.chooseTracked(config.profile);
+  }
+  return { certs, store, choice, sessions: new SessionManager(certs) };
 }

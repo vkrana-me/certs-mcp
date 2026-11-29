@@ -15,7 +15,7 @@ async function main() {
   console.error(`[certs-mcp] ready: ${ctx.certs.list().length} certification(s), progress at ${config.progressFile}`);
 
   const shutdown = async () => {
-    await ctx.progress.flush();
+    await ctx.store.flush();
     await handle.close();
     process.exit(0);
   };

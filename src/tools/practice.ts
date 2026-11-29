@@ -1,15 +1,15 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { json, type AppContext } from "../context.js";
+import { choiceRequired, json, type AppContext } from "../context.js";
 
-export function registerPracticeTools(server: McpServer, { sessions }: AppContext) {
+export function registerPracticeTools(server: McpServer, { sessions, choice }: AppContext) {
   server.registerTool(
     "start_practice",
     {
       title: "Start practice session",
       description:
         "Start a quiz. mode=practice gives feedback after each answer; mode=exam reveals results only at the end. " +
-        "Returns the first question. Present it to the user and wait for their choice; do not reveal or guess the answer.",
+        "Requires a progress choice first (see set_progress_mode). Returns the first question. Present it to the user and wait for their choice; do not reveal or guess the answer.",
       inputSchema: z.object({
         certId: z.string(),
         count: z.number().int().min(1).max(200).default(10),
@@ -24,8 +24,10 @@ export function registerPracticeTools(server: McpServer, { sessions }: AppContex
       }),
     },
     async (args) => {
-      const s = sessions.start(args);
-      return json({ sessionId: s.id, mode: s.mode, total: s.questionIds.length, question: sessions.current(s.id) });
+      const progress = choice.active();
+      if (!progress) return choiceRequired();
+      const s = sessions.start(args, progress);
+      return json({ sessionId: s.id, mode: s.mode, savingProgressAs: progress.userId ?? "guest", total: s.questionIds.length, question: sessions.current(s.id) });
     },
   );
 

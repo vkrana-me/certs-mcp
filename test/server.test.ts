@@ -1,6 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createMcpHandler, InMemoryTransport } from "@modelcontextprotocol/server";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -12,8 +12,8 @@ const parse = (r: unknown) => JSON.parse((r as TextResult).content[0]!.text);
 
 type Era = "modern" | "legacy";
 
-async function setup(era: Era) {
-  const home = await mkdtemp(join(tmpdir(), "certs-mcp-"));
+async function setup(era: Era, existingHome?: string) {
+  const home = existingHome ?? (await mkdtemp(join(tmpdir(), "certs-mcp-")));
   const config = loadConfig({ CERTS_MCP_HOME: home });
   const ctx = await createContext(config);
   let client: Client;
@@ -44,7 +44,7 @@ async function setup(era: Era) {
     };
   }
   const call = (name: string, args: Record<string, unknown> = {}) => client.callTool({ name, arguments: args });
-  return { client, call, ctx, config, close };
+  return { client, call, ctx, config, close, home };
 }
 
 describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
@@ -73,6 +73,7 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
   });
 
   it("runs a practice session end to end and persists progress", async () => {
+    await t.call("set_progress_mode", { trackProgress: true, userId: "tester" });
     const start = parse(await t.call("start_practice", { certId: "aws-clf-c02", count: 3 }));
     expect(start.total).toBe(3);
     expect(start.question.options[0].id).toBe("A");
@@ -92,15 +93,17 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     expect(res.summary.scorePct).toBe(100);
     expect(res.summary.review).toHaveLength(3);
 
-    await t.ctx.progress.flush();
+    await t.ctx.store.flush();
     const saved = JSON.parse(await readFile(t.config.progressFile, "utf8"));
-    expect(saved.certs["aws-clf-c02"].sessions).toHaveLength(1);
+    expect(saved.version).toBe(2);
+    expect(saved.profiles.tester.certs["aws-clf-c02"].sessions).toHaveLength(1);
 
     const prog = parse(await t.call("get_progress", { certId: "aws-clf-c02" }));
     expect(prog.questionsSeen).toBe(3);
   });
 
   it("exam mode hides feedback until the end", async () => {
+    await t.call("set_progress_mode", { trackProgress: false });
     const start = parse(await t.call("start_practice", { certId: "aws-clf-c02", count: 2, mode: "exam" }));
     const r1 = parse(await t.call("submit_answer", { sessionId: start.sessionId, answer: "A" }));
     expect(r1.feedback).toEqual({ recorded: true });
@@ -109,6 +112,69 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     const end = parse(await t.call("end_session", { sessionId: start.sessionId }));
     expect(end.finished).toBe(true);
     expect(end.answered).toBe(1);
+  });
+
+  it("asks for a progress choice before practicing", async () => {
+    const r = parse(await t.call("start_practice", { certId: "aws-clf-c02" }));
+    expect(r.status).toBe("progress_choice_required");
+    expect(r.askUser.options).toHaveLength(2);
+    const p = parse(await t.call("get_progress", { certId: "aws-clf-c02" }));
+    expect(p.status).toBe("progress_choice_required");
+    expect(parse(await t.call("get_progress_mode")).mode).toBe("undecided");
+  });
+
+  it("requires a valid nickname or email to track", async () => {
+    const missing = (await t.call("set_progress_mode", { trackProgress: true })) as TextResult;
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0]!.text).toMatch(/nickname or email/);
+    const bad = (await t.call("set_progress_mode", { trackProgress: true, userId: "a b" })) as TextResult;
+    expect(bad.isError).toBe(true);
+    const ok = parse(await t.call("set_progress_mode", { trackProgress: true, userId: " Jane@Example.COM " }));
+    expect(ok).toMatchObject({ mode: "tracked", userId: "jane@example.com", returning: false });
+  });
+
+  it("restores a returning user's progress in a new server", async () => {
+    await t.call("set_progress_mode", { trackProgress: true, userId: "sam_99" });
+    const start = parse(await t.call("start_practice", { certId: "aws-clf-c02", count: 1 }));
+    await t.call("submit_answer", { sessionId: start.sessionId, answer: "A" });
+    await t.ctx.store.flush();
+
+    const again = await setup(era, t.home);
+    try {
+      const mode = parse(await again.call("set_progress_mode", { trackProgress: true, userId: "SAM_99" }));
+      expect(mode.returning).toBe(true);
+      const prog = parse(await again.call("get_progress", { certId: "aws-clf-c02" }));
+      expect(prog.questionsSeen).toBe(1);
+      expect(prog.userId).toBe("sam_99");
+    } finally {
+      await again.close();
+    }
+  });
+
+  it("guest mode saves nothing to disk", async () => {
+    const g = parse(await t.call("set_progress_mode", { trackProgress: false }));
+    expect(g.mode).toBe("guest");
+    const start = parse(await t.call("start_practice", { certId: "aws-clf-c02", count: 1 }));
+    expect(start.savingProgressAs).toBe("guest");
+    await t.call("submit_answer", { sessionId: start.sessionId, answer: "A" });
+    await t.ctx.store.flush();
+    await expect(access(t.config.progressFile)).rejects.toThrow();
+    expect(parse(await t.call("get_progress", { certId: "aws-clf-c02" })).questionsSeen).toBe(1);
+  });
+
+  it("migrates a v1 progress file into the default profile", async () => {
+    const home = await mkdtemp(join(tmpdir(), "certs-mcp-"));
+    await writeFile(
+      join(home, "progress.json"),
+      JSON.stringify({ version: 1, certs: { "aws-clf-c02": { questions: { "clf-001": { correct: 1, incorrect: 0, lastAnsweredAt: "", lastResult: "correct" } }, sessions: [], topicsRead: {} } } }),
+    );
+    const m = await setup(era, home);
+    try {
+      expect(parse(await m.call("set_progress_mode", { trackProgress: true, userId: "default" })).returning).toBe(true);
+      expect(parse(await m.call("get_progress", { certId: "aws-clf-c02" })).questionsSeen).toBe(1);
+    } finally {
+      await m.close();
+    }
   });
 
   it("rejects unknown resources", async () => {
