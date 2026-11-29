@@ -15,6 +15,43 @@ export function registerPrompts(server: McpServer, { certs, choice }: AppContext
     });
 
   server.registerPrompt(
+    "list",
+    {
+      title: "List certifications",
+      description: "List the available certifications and let the user pick one and what to do with it.",
+    },
+    () => {
+      const list = certs.list();
+      const active = choice.active();
+      const lines = list.map((c, i) => {
+        const seen = active ? Object.keys(active.cert(c.id).questions).length : 0;
+        const progress = active && seen ? ` – you've answered ${seen}/${c.questions.length} questions` : "";
+        return `${i + 1}. ${c.name} (${c.code}) – ${c.vendor}, ${c.topics.length} topics, ${c.questions.length} practice questions${progress}`;
+      });
+      const text = list.length
+        ? [
+            "Show me this list of certifications exactly as numbered and ask which one I want to work on.",
+            "I can answer with the number, the exam code, or the name.",
+            "",
+            ...lines,
+            "",
+            "After I pick one, ask what I'd like to do:",
+            "1. Get a study plan (use the study_plan prompt flow: ask how many weeks until my exam)",
+            "2. Practice questions with instant feedback (start_practice, mode=practice)",
+            "3. Take a mock exam (start_practice, mode=exam)",
+            "4. Read study topics (get_certification, then read_topic)",
+            "5. See my progress (get_progress)",
+            "",
+            "Before practicing or showing progress, if I haven't chosen yet, ask whether to save my progress under a " +
+              "nickname or email, or practice as a guest, and call set_progress_mode with my answer.",
+            "Wait for my reply at each step; don't choose for me.",
+          ].join("\n")
+        : "There are no certifications loaded yet. Tell me to add a question bank JSON file to data/certs/ (see README).";
+      return { messages: [{ role: "user", content: { type: "text", text } }] };
+    },
+  );
+
+  server.registerPrompt(
     "study_plan",
     {
       title: "Build a study plan",
