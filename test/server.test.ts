@@ -177,6 +177,28 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     }
   });
 
+  it("resolves certifications by exam code, any case", async () => {
+    const c = parse(await t.call("get_certification", { certId: "GH-600" }));
+    expect(c.id).toBe("gh-600");
+    expect(c.domains).toHaveLength(6);
+    await t.call("set_progress_mode", { trackProgress: false });
+    const start = parse(await t.call("start_practice", { certId: "gh-600", count: 5, domains: ["tools"] }));
+    expect(start.total).toBe(5);
+    expect(start.question.domain).toBe("tools");
+    const prog = parse(await t.call("get_progress", { certId: "Gh-600" }));
+    expect(prog.certId).toBe("gh-600");
+  });
+
+  it("builds a study plan prompt from an exam code and completes cert ids", async () => {
+    const p = await t.client.getPrompt({ name: "study_plan", arguments: { certId: "GH-600", weeks: "3" } });
+    const text = (p.messages[0]!.content as { text: string }).text;
+    expect(text).toContain("GitHub Certified: Agentic AI Developer");
+    expect(text).toContain("20-25%");
+    expect(text).toContain("Exam is in 3 weeks");
+    const done = await t.client.complete({ ref: { type: "ref/prompt", name: "study_plan" }, argument: { name: "certId", value: "g" } });
+    expect(done.completion.values).toContain("gh-600");
+  });
+
   it("rejects unknown resources", async () => {
     await expect(t.client.readResource({ uri: "cert://aws-clf-c02/topics/nope" })).rejects.toThrow(/not found/i);
   });
@@ -185,5 +207,6 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     const r = (await t.call("get_certification", { certId: "nope" })) as TextResult;
     expect(r.isError).toBe(true);
     expect(r.content[0]!.text).toContain("Unknown certification");
+    expect(r.content[0]!.text).toContain("gh-600 (GH-600)");
   });
 });

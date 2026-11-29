@@ -41,14 +41,16 @@ export class CertStore {
     return [...this.certs.values()].sort((a, b) => a.id.localeCompare(b.id));
   }
 
-  get(id: string): Certification | undefined {
-    return this.certs.get(id);
+  /** Look up by id ("gh-600") or exam code ("GH-600"), case-insensitive. */
+  get(idOrCode: string): Certification | undefined {
+    const key = idOrCode.trim().toLowerCase();
+    return this.certs.get(key) ?? this.list().find((c) => c.code.toLowerCase() === key);
   }
 
   require(id: string): Certification {
-    const cert = this.certs.get(id);
+    const cert = this.get(id);
     if (!cert) {
-      const known = this.list().map((c) => c.id).join(", ") || "(none)";
+      const known = this.list().map((c) => `${c.id} (${c.code})`).join(", ") || "(none)";
       throw new Error(`Unknown certification "${id}". Known: ${known}`);
     }
     return cert;

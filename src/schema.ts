@@ -30,6 +30,8 @@ export const DomainSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   weight: z.number().min(0).max(100),
+  /** Official range as published, e.g. "15-20%". `weight` holds its midpoint. */
+  weightRange: z.string().optional(),
 });
 
 export const CertificationSchema = z
@@ -41,7 +43,7 @@ export const CertificationSchema = z
     description: z.string().min(1),
     examInfo: z.object({
       durationMinutes: z.number().int().positive(),
-      questionCount: z.number().int().positive(),
+      questionCount: z.number().int().positive().optional(),
       passingScore: z.string().min(1),
       format: z.string().min(1),
       officialUrl: z.url().optional(),
