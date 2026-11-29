@@ -16,11 +16,11 @@ export function registerProgressTools(server: McpServer, { certs, choice }: AppC
       const cert = certs.require(certId);
       const profile = choice.active();
       if (!profile) return choiceRequired();
-      const p = profile.cert(certId);
+      const p = profile.cert(cert.id);
       const stats = domainStats(cert, p);
       const seen = Object.keys(p.questions).length;
       return json({
-        certId,
+        certId: cert.id,
         mode: profile.persisted ? "tracked" : "guest",
         userId: profile.userId,
         questionsSeen: seen,
@@ -44,11 +44,11 @@ export function registerProgressTools(server: McpServer, { certs, choice }: AppC
       annotations: { destructiveHint: true },
     },
     async ({ certId }) => {
-      if (certId) certs.require(certId);
+      const id = certId ? certs.require(certId).id : undefined;
       const profile = choice.active();
       if (!profile) return choiceRequired();
-      profile.reset(certId);
-      return json({ reset: certId ?? "all", userId: profile.userId ?? "guest" });
+      profile.reset(id);
+      return json({ reset: id ?? "all", userId: profile.userId ?? "guest" });
     },
   );
 }

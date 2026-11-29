@@ -33,7 +33,7 @@ export function registerCatalogTools(server: McpServer, { certs, choice }: AppCo
     },
     async ({ certId }) => {
       const c = certs.require(certId);
-      const read = choice.active()?.cert(certId).topicsRead ?? {};
+      const read = choice.active()?.cert(c.id).topicsRead ?? {};
       return json({
         id: c.id,
         name: c.name,
@@ -61,8 +61,9 @@ export function registerCatalogTools(server: McpServer, { certs, choice }: AppCo
       }),
     },
     async ({ certId, topicId }) => {
-      const t = certs.topic(certId, topicId);
-      choice.active()?.markTopicRead(certId, topicId);
+      const id = certs.require(certId).id;
+      const t = certs.topic(id, topicId);
+      choice.active()?.markTopicRead(id, topicId);
       const body = [
         `# ${t.title}`,
         "",

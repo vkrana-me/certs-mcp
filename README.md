@@ -7,6 +7,7 @@ Serves both protocol eras over stdio (2026-07-28 and 2025-era `initialize` clien
 ## Features
 
 - Pluggable question banks: one JSON file per certification (`data/certs/*.json`), validated with Zod at load.
+- Included banks: AWS Cloud Practitioner (`aws-clf-c02`) and GitHub Certified: Agentic AI Developer (`gh-600`). Look up by id or exam code (`GH-600`), any case.
 - Study: certification overview, per-domain topics, keyword search.
 - Practice: `practice` mode (instant feedback + explanation) or `exam` mode (results at the end).
 - Smart selection: `focus` = `all` | `unseen` | `incorrect` | `weak`.

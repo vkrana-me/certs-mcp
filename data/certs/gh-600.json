@@ -1,0 +1,1335 @@
+{
+  "id": "gh-600",
+  "name": "GitHub Certified: Agentic AI Developer",
+  "vendor": "GitHub",
+  "code": "GH-600",
+  "description": "Exam GH-600: Developing in Agentic AI Systems. Validates operating, integrating, supervising and governing AI agents in production SDLC workflows with GitHub as the system of record and control plane. Intermediate level.",
+  "examInfo": {
+    "durationMinutes": 120,
+    "passingScore": "700/1000",
+    "format": "Proctored; may include interactive components. Question count not published.",
+    "officialUrl": "https://learn.microsoft.com/en-us/credentials/certifications/agentic-ai-developer/"
+  },
+  "domains": [
+    {
+      "id": "architecture",
+      "name": "Prepare agent architecture and SDLC processes",
+      "weight": 17.5,
+      "weightRange": "15-20%"
+    },
+    {
+      "id": "tools",
+      "name": "Implement tool use and environment interaction",
+      "weight": 22.5,
+      "weightRange": "20-25%"
+    },
+    {
+      "id": "memory",
+      "name": "Manage memory, state, and execution",
+      "weight": 12.5,
+      "weightRange": "10-15%"
+    },
+    {
+      "id": "evaluation",
+      "name": "Perform evaluation, error analysis, and tuning",
+      "weight": 17.5,
+      "weightRange": "15-20%"
+    },
+    {
+      "id": "multi-agent",
+      "name": "Orchestrate multi-agent coordination",
+      "weight": 17.5,
+      "weightRange": "15-20%"
+    },
+    {
+      "id": "guardrails",
+      "name": "Implement guardrails and accountability",
+      "weight": 12.5,
+      "weightRange": "10-15%"
+    }
+  ],
+  "topics": [
+    {
+      "id": "exam-overview",
+      "domain": "architecture",
+      "title": "GH-600 exam overview and study resources",
+      "content": "**GitHub Certified: Agentic AI Developer** (exam GH-600, *Developing in Agentic AI Systems*), intermediate level.\n\n- 120 minutes, proctored via Pearson VUE, passing score 700. English. Question count not published.\n- Audience: people who operate, integrate, supervise and govern AI agents in production SDLC workflows using GitHub as the control plane (GitHub Copilot, coding agents, MCP servers, custom instructions, custom agents, Copilot setup steps).\n- Mostly generally-available features; commonly used preview features may appear.\n\n**Skills measured**\n| Domain | Weight |\n|---|---|\n| Prepare agent architecture and SDLC processes | 15-20% |\n| Implement tool use and environment interaction | 20-25% |\n| Manage memory, state, and execution | 10-15% |\n| Perform evaluation, error analysis, and tuning | 15-20% |\n| Orchestrate multi-agent coordination | 15-20% |\n| Implement guardrails and accountability | 10-15% |\n\n**Official training**: Foundations of Agentic AI in GitHub; Designing Agent Architecture and SDLC Integration; Tooling, MCP, and Agent Execution Environments (Microsoft Learn). Practice in the exam sandbox before test day.",
+      "keyPoints": [
+        "Tool use is the heaviest domain (20-25%)",
+        "Pass mark 700",
+        "Practice questions here are original, not real exam items"
+      ],
+      "references": [
+        "https://learn.microsoft.com/credentials/certifications/resources/study-guides/gh-600",
+        "https://learn.microsoft.com/en-us/training/modules/foundations-agentic-ai/",
+        "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/",
+        "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/"
+      ]
+    },
+    {
+      "id": "agents-in-sdlc",
+      "domain": "architecture",
+      "title": "Integrating agents into the SDLC",
+      "content": "An agent is useful in the SDLC when its job is **well-bounded and verifiable**. Before handing work to an agent, define:\n\n- **Steps** the agent owns (e.g. reproduce bug → write failing test → fix → open PR) versus steps humans keep (prioritization, final merge).\n- **Inputs**: the issue, acceptance criteria, relevant files, coding standards (custom instructions).\n- **Outputs**: a branch, a pull request, test results, a written summary of what changed and why.\n- **Success criteria**: CI green, tests added, scans clean, reviewer approves, no changes outside the declared scope.\n\n**Common anti-patterns and mitigations**\n\n| Anti-pattern | Mitigation |\n|---|---|\n| Vague tasks (\"improve the code\") | Write an issue with concrete acceptance criteria |\n| Unbounded scope (agent touches everything) | Scope to a repo / directory / branch; review diffs |\n| No verification step | Require tests + CI + scans before review |\n| Agent acting before a plan is agreed | Separate plan and execute phases with a checkpoint |\n| Silent work (no artifacts) | Require PR description, logs, plan file |\n| Over-trusting output | Human review stays mandatory for merge |",
+      "keyPoints": [
+        "Good agent tasks are small, specific, testable",
+        "Define inputs, outputs and success criteria up front",
+        "Humans keep prioritization and merge decisions"
+      ],
+      "references": [
+        "https://docs.github.com/copilot/tutorials/customization-library/custom-agents/implementation-planner"
+      ]
+    },
+    {
+      "id": "plan-vs-act",
+      "domain": "architecture",
+      "title": "Separating planning, reasoning, and action",
+      "content": "Keep **planning** distinct from **execution** so that mistakes are caught when they are cheapest.\n\n1. **Plan phase** – the agent reads context and outputs a *structured plan*: goal, files to change, steps, risks, tests to add, open questions. Plain Markdown or JSON with fixed headings works well because it can be diffed and reviewed.\n2. **Validate** – check the plan against the task: Does it stay in scope? Does every acceptance criterion map to a step? Are destructive steps flagged? Validation can be a human, a checklist, or a second \"reviewer\" agent.\n3. **Approve** – execution is gated until the plan is approved (e.g. a comment, a label, or an explicit handoff from a planner agent to an implementer agent).\n4. **Execute** – the agent follows the approved plan and reports deviations instead of silently improvising.\n\nA *planner* custom agent restricted to read-only tools is a common way to enforce this: it physically cannot edit files, so it can only produce a plan.",
+      "keyPoints": [
+        "Structured plan = reviewable artifact",
+        "Gate execution on plan approval",
+        "Read-only planner agent enforces the boundary"
+      ],
+      "references": [
+        "https://docs.github.com/copilot/tutorials/customization-library/custom-agents/implementation-planner"
+      ]
+    },
+    {
+      "id": "observability-autonomy",
+      "domain": "architecture",
+      "title": "Observability and control for autonomous agents",
+      "content": "Autonomy is a dial, not a switch. Choose it per task based on risk:\n\n- **Suggest only** – agent proposes, human applies.\n- **Act with review** – agent creates branches and pull requests; humans review and merge. (This is how GitHub Copilot coding agent works: it pushes to its own branch and opens a pull request for review.)\n- **Act autonomously within guardrails** – low-risk, reversible actions only.\n\nMake the work **inspectable inside normal tooling**: commits with clear messages, a PR description summarizing the change, session logs, test output, and CI checks. Reviewers should not need a separate tool to understand what the agent did.\n\nAdd **human intervention points that don't slow delivery**: review the PR (not every keystroke), use comments on the PR to steer the agent, and reserve approvals for high-risk actions such as running workflows, touching secrets, or deploying.",
+      "keyPoints": [
+        "Right-size autonomy to risk",
+        "Artifacts live in GitHub: branch, commits, PR, logs, checks",
+        "Intervene at the PR, not at every step"
+      ],
+      "references": []
+    },
+    {
+      "id": "agent-tools",
+      "domain": "tools",
+      "title": "Selecting and configuring agent tools",
+      "content": "Give an agent **only the tools the task needs**.\n\n1. **Identify required tools** from the task: read files, search code, edit files, run terminal commands, call GitHub APIs (issues, PRs), browse, call external services through MCP.\n2. **Configure tools** for the agent. Custom agents (Markdown agent profiles, for example in `.github/agents/`) can declare which tools they may use, so a *planner* can be read-only while an *implementer* can edit and run tests.\n3. **Configure permissions** – prefer read-only tools, narrow tool lists, and per-tool allowlists. Tools that write, delete, deploy, or reach the internet deserve extra scrutiny.\n\nFewer tools also means **less confusion**: models choose tools more reliably from a short, well-described list.",
+      "keyPoints": [
+        "Least privilege for tools",
+        "Custom agents can restrict their tool list",
+        "Short tool lists improve tool selection"
+      ],
+      "references": [
+        "https://docs.github.com/copilot/how-tos/copilot-sdk/use-copilot-sdk/custom-agents",
+        "https://docs.github.com/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents"
+      ]
+    },
+    {
+      "id": "mcp-servers",
+      "domain": "tools",
+      "title": "Configuring MCP servers",
+      "content": "The **Model Context Protocol (MCP)** lets an agent use tools, resources and prompts exposed by external servers.\n\n- **Add an MCP server as a tool**: configure it in the agent's MCP configuration (a JSON `mcpServers` object naming each server with either a local command or a remote URL), then enable the specific tools the agent may call.\n- **GitHub remote MCP server**: GitHub hosts an MCP server that exposes repositories, issues, pull requests, Actions and more over HTTP, so clients don't need to run it locally. Limit it to the toolsets the task needs and authenticate with the narrowest credentials possible.\n- **MCP registries**: a registry is a catalog of approved MCP servers that users can discover and install from.\n- **MCP allow lists**: organization/enterprise admins can restrict which MCP servers may be used (for example only servers from an approved registry). This prevents users or agents from wiring in unvetted servers.\n\nTransport basics: **stdio** for local servers launched as a subprocess; **Streamable HTTP** for remote servers.",
+      "keyPoints": [
+        "mcpServers config: local command or remote URL",
+        "Enable only needed tools/toolsets",
+        "Registry + allow list = governed MCP usage"
+      ],
+      "references": []
+    },
+    {
+      "id": "dev-environments",
+      "domain": "tools",
+      "title": "Integrating agents within development environments",
+      "content": "**Execution context** matters: an agent in the IDE runs with the developer's local environment and permissions; a cloud agent runs in an ephemeral, sandboxed environment (for Copilot coding agent, one powered by GitHub Actions).\n\nKey configuration levers:\n\n- **Repository scope** – an agent works on one repository; assign the issue there.\n- **Branch-based scope** – the agent works on its own branch (Copilot coding agent uses `copilot/...` branches) and proposes changes through a pull request, never pushing to the default branch.\n- **CI invocation** – agents can be triggered from workflows/issues; their pull requests flow through the same checks as human PRs.\n- **Environment setup** – preinstall dependencies and tools the agent needs (for Copilot coding agent: a `copilot-setup-steps.yml` workflow in `.github/workflows/` with a job named `copilot-setup-steps`).\n- **Environment-specific constraints** – restricted internet access via a firewall/allowlist, secrets provided only through dedicated environments, required tool versions.",
+      "keyPoints": [
+        "IDE vs cloud execution context",
+        "Own branch + PR = safe autonomous changes",
+        "copilot-setup-steps.yml prepares the cloud environment"
+      ],
+      "references": []
+    },
+    {
+      "id": "safe-execution",
+      "domain": "tools",
+      "title": "Safe execution paths and error handling",
+      "content": "Production agents need the same resilience patterns as any automation:\n\n- **Error handling** – detect failures from tool results and exit codes; don't let the agent claim success on a failed step.\n- **Retries** – retry transient errors (timeouts, rate limits) with backoff and a cap; never blindly retry non-idempotent actions.\n- **Rollbacks** – prefer reversible actions: changes on a branch, revertible commits, feature flags. Know the rollback before taking the action.\n- **Escalation paths** – when retries are exhausted, a check keeps failing, or the agent is uncertain, stop and hand off to a human (comment on the PR/issue, request review).\n- **Traceability** – every action attributable: who/what triggered it, commits authored by the agent, session logs, links from PR back to the originating issue.",
+      "keyPoints": [
+        "Retry transient, not destructive",
+        "Branches and reverts make rollback cheap",
+        "Escalate to humans with context",
+        "Every action traceable to a trigger"
+      ],
+      "references": []
+    },
+    {
+      "id": "memory-strategies",
+      "domain": "memory",
+      "title": "Agent memory strategies",
+      "content": "- **Short-term memory** – the current context window/session: the task, recent tool results. Lost when the session ends.\n- **Long-term memory** – facts that persist across sessions, such as repository conventions learned over time (for example Copilot Memory stores repository-scoped memories and checks them against the current code before use).\n- **External memory** – durable stores the agent reads/writes explicitly: files in the repo (plans, ADRs, `NOTES.md`), issues and PR comments, databases.\n\nRules of thumb:\n- **Scope** memory to the task/repository; irrelevant context degrades results.\n- Define **expiration and pruning** so stale facts don't linger, and a **reset** for when memory is wrong.\n- Prefer **versioned, reviewable** external memory (files in git) for anything that must be auditable.",
+      "keyPoints": [
+        "Short-term = session, long-term = persisted facts, external = explicit stores",
+        "Scope memory narrowly",
+        "Expire, prune, reset"
+      ],
+      "references": [
+        "https://docs.github.com/copilot/concepts/agents/copilot-memory"
+      ]
+    },
+    {
+      "id": "state-and-drift",
+      "domain": "memory",
+      "title": "Persisting state and managing context drift",
+      "content": "Long-running agent work needs **durable state** so it can stop and resume.\n\n- **Capture progress and decisions as artifacts**: a checklist in the PR description, a plan file with completed steps ticked, commit messages that explain *why*.\n- **Resume without repeating or diverging**: on restart, the agent reads the artifact first, skips completed steps, and honours prior decisions instead of re-deciding them.\n- **Detect drift**: compare current actions to the approved plan and acceptance criteria; signs include touching files outside scope, re-opening settled decisions, or contradicting earlier commits. Correct by re-anchoring on the plan, or escalate.\n\n**Continuity across tools/environments**: share state through the repository and GitHub (issues, PRs, files) rather than hidden local memory; avoid **conflicting context** (two sources of truth) and **stale context** (old summaries that no longer match the code).",
+      "keyPoints": [
+        "Progress lives in artifacts, not in the model",
+        "Resume by reading state first",
+        "Drift = deviation from plan/scope"
+      ],
+      "references": []
+    },
+    {
+      "id": "evaluation-signals",
+      "domain": "evaluation",
+      "title": "Success criteria and evaluation signals",
+      "content": "Define **what good looks like** before the agent starts: expected outcome, constraints (files it may touch, no new dependencies, performance budget), and how it will be checked.\n\n**Quantitative signals**: tests pass, coverage delta, CI status, lint/type errors, code scanning and secret scanning alerts, dependency review findings, time to completion, number of review iterations.\n\n**Qualitative signals**: reviewer judgement on readability and design, adherence to conventions, quality of the PR explanation, whether the change matches the *intent* of the issue rather than just its literal wording.\n\nAutomated scanning tools (code scanning, secret scanning, dependency review, linters) generate cheap, repeatable evaluation signals on every agent PR.",
+      "keyPoints": [
+        "Criteria first, then run",
+        "Mix quantitative and qualitative signals",
+        "Scanners give automatic evaluation signals"
+      ],
+      "references": []
+    },
+    {
+      "id": "failure-analysis-tuning",
+      "domain": "evaluation",
+      "title": "Failure analysis and tuning",
+      "content": "**Find failures** using the artifacts the agent leaves: logs and session transcripts, the plan, tool-call traces, outputs/diffs, CI and workflow runs.\n\n**Classify the root cause**:\n- **Reasoning error** – wrong plan or wrong conclusion from correct information.\n- **Tool misuse** – wrong tool, wrong arguments, ignoring a tool error.\n- **Context / environment issue** – missing information, stale or conflicting context, missing dependency, blocked network.\n\n**Tune** according to the cause:\n- Reasoning → clearer instructions, better task definition, add a planning/review step.\n- Tool misuse → refine tool descriptions, remove unnecessary tools, tighten permissions.\n- Context/environment → improve custom instructions, memory scope, setup steps, firewall allowlist.\n\nChange one thing at a time and re-evaluate against the same criteria.",
+      "keyPoints": [
+        "Use logs, plans, traces, outputs, workflow artifacts",
+        "Root causes: reasoning, tool misuse, context/environment",
+        "Tune instructions, memory, or tools to match the cause"
+      ],
+      "references": []
+    },
+    {
+      "id": "orchestration",
+      "domain": "multi-agent",
+      "title": "Orchestrating multi-agent workflows",
+      "content": "**Orchestration patterns**\n- **Sequential / pipeline** – planner → implementer → reviewer, each handing off an artifact.\n- **Orchestrator–worker (supervisor)** – one agent splits work and assigns subtasks to specialised agents, then integrates results.\n- **Parallel fan-out** – independent subtasks run concurrently and are merged.\n\n**Isolation for parallel execution** – give each agent its own branch or worktree and a disjoint set of files/tasks, so agents don't overwrite each other.\n\n**Conflicts to detect and resolve**: overlapping code changes (merge conflicts), duplicated effort (two agents doing the same task), contradictory outputs (incompatible designs). Prevent with clear task ownership; resolve through the orchestrator or a human.\n\n**Lifecycle**: add agents to a workflow, update/replace them without disrupting in-flight work (version agent definitions, roll out gradually), and retire them while keeping their history auditable.",
+      "keyPoints": [
+        "Pipeline, orchestrator-worker, fan-out",
+        "Isolate with separate branches/worktrees",
+        "Own tasks clearly to avoid conflicts and duplication"
+      ],
+      "references": []
+    },
+    {
+      "id": "multi-agent-observability",
+      "domain": "multi-agent",
+      "title": "Observing and recovering multi-agent systems",
+      "content": "**Observability**: each agent produces artifacts suitable for review and audit; record **handoffs** (who passed what to whom), key decisions and outcomes, so you can do **post-hoc analysis** of how the system behaved.\n\n**Failure modes**: failed (error), partial (some subtasks done), stalled (no progress, waiting forever), degraded (slow, low quality, looping between agents).\n\n**Recovery patterns**:\n- Timeouts and heartbeats to detect stalls.\n- Retry or reassign a failed subtask.\n- **Rollback** partial changes (discard the branch, revert commits).\n- **Human-in-the-loop**: pause the workflow and escalate with the collected artifacts.",
+      "keyPoints": [
+        "Log handoffs and decisions",
+        "Detect failed, partial, stalled, degraded runs",
+        "Recover via retry, rollback, or human escalation"
+      ],
+      "references": []
+    },
+    {
+      "id": "autonomy-and-guardrails",
+      "domain": "guardrails",
+      "title": "Autonomy levels, guardrails and human-in-the-loop",
+      "content": "**Classify actions by risk** – operational (could break prod), security (secrets, permissions, network), compliance (regulated data, licensing, Responsible AI). Assign each class an autonomy level so humans review what matters and nothing else.\n\n**Guardrails**\n- Identify the **subset of actions that need human judgment** (merging, deploying, changing permissions, deleting data).\n- **Block** actions that violate security, compliance or Responsible AI policy outright rather than asking for approval.\n- **Least privilege**: scoped tokens, read-only defaults, repo/branch scoping, restricted network access, minimal tool lists.\n- **Controlled paths for irreversible changes**: branch protection, required reviews, environments with required reviewers for deployments.\n- **Preserve velocity**: remove approvals that don't materially reduce risk; approvals everywhere train people to rubber-stamp.\n\nExample from GitHub Copilot coding agent: it can only push to its own branch, its pull requests need review by someone other than the person who asked for the work, and GitHub Actions workflows on its pull requests do not run until a human approves them.",
+      "keyPoints": [
+        "Classify by operational, security, compliance risk",
+        "Block policy violations; gate high-risk actions",
+        "Least privilege",
+        "Too many approvals = rubber-stamping"
+      ],
+      "references": [
+        "https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "gh600-001",
+      "domain": "architecture",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "A team wants to hand bug fixes to an AI agent. Which task definition is MOST likely to produce a reviewable, successful result?",
+      "options": [
+        {
+          "id": "a",
+          "text": "\"Clean up the payments module\""
+        },
+        {
+          "id": "b",
+          "text": "\"Fix whatever is failing in CI\""
+        },
+        {
+          "id": "c",
+          "text": "An issue describing the bug, steps to reproduce, the expected behaviour, and the requirement to add a regression test"
+        },
+        {
+          "id": "d",
+          "text": "A link to the payments folder with no description"
+        }
+      ],
+      "answer": [
+        "c"
+      ],
+      "explanation": "Agents do best with bounded tasks that have explicit inputs and success criteria (reproduce, expected outcome, regression test). Vague or open-ended tasks are a classic anti-pattern.",
+      "references": []
+    },
+    {
+      "id": "gh600-002",
+      "domain": "architecture",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "You want an agent to propose changes but never edit code until a human agrees with the approach. What is the BEST design?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Disable the agent's ability to create pull requests"
+        },
+        {
+          "id": "b",
+          "text": "Give the agent all tools and ask it nicely in the prompt to wait"
+        },
+        {
+          "id": "c",
+          "text": "Let the agent edit files and revert them if the human disagrees"
+        },
+        {
+          "id": "d",
+          "text": "Use a planner agent with read-only tools that outputs a structured plan; start an implementer agent only after the plan is approved"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "Separating plan from execution, and enforcing it with tool restrictions (read-only planner), is stronger than a prompt instruction. Approval gates execution.",
+      "references": []
+    },
+    {
+      "id": "gh600-003",
+      "domain": "architecture",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO are anti-patterns when integrating agents into the SDLC?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Requiring CI and tests to pass on agent pull requests"
+        },
+        {
+          "id": "b",
+          "text": "Merging agent output without human review because tests passed"
+        },
+        {
+          "id": "c",
+          "text": "Letting an agent change any file in the repository for a narrowly scoped task"
+        },
+        {
+          "id": "d",
+          "text": "Asking the agent to summarise its changes in the PR description"
+        },
+        {
+          "id": "e",
+          "text": "Defining acceptance criteria in the issue"
+        }
+      ],
+      "answer": [
+        "b",
+        "c"
+      ],
+      "explanation": "Unbounded scope and skipping human review are anti-patterns. CI, acceptance criteria and PR summaries are mitigations.",
+      "references": []
+    },
+    {
+      "id": "gh600-004",
+      "domain": "architecture",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "An agent's plan must be machine-checkable before execution. What output format is MOST appropriate?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A structured plan with fixed sections (goal, files to change, steps, tests, risks) that can be validated against the task"
+        },
+        {
+          "id": "b",
+          "text": "A screenshot of the IDE"
+        },
+        {
+          "id": "c",
+          "text": "Only the final diff"
+        },
+        {
+          "id": "d",
+          "text": "Free-form prose in a chat message"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "A structured plan with predictable fields can be validated automatically or by a reviewer before any action is taken.",
+      "references": []
+    },
+    {
+      "id": "gh600-005",
+      "domain": "architecture",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Reviewers complain they can't tell what an autonomous agent did without opening a separate dashboard. What should you configure?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Send a daily email digest"
+        },
+        {
+          "id": "b",
+          "text": "Have the agent produce inspectable artifacts in normal tooling: clear commits, a PR description with a summary, linked session logs and CI results"
+        },
+        {
+          "id": "c",
+          "text": "Disable logging to reduce noise"
+        },
+        {
+          "id": "d",
+          "text": "Ask reviewers to read raw model tokens"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Agent work should be inspectable inside standard development tooling (branch, commits, PR, checks, logs) so review fits the existing workflow.",
+      "references": []
+    },
+    {
+      "id": "gh600-006",
+      "domain": "architecture",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "How can humans intervene in an autonomous agent's work WITHOUT slowing delivery?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Turn autonomy off entirely"
+        },
+        {
+          "id": "b",
+          "text": "Require approval before every file edit"
+        },
+        {
+          "id": "c",
+          "text": "Review and steer at the pull request (comments, requested changes) and reserve explicit approvals for high-risk actions"
+        },
+        {
+          "id": "d",
+          "text": "Pair a human with the agent for the full session"
+        }
+      ],
+      "answer": [
+        "c"
+      ],
+      "explanation": "Intervening at natural checkpoints (PR review, comments) keeps humans in control while avoiding per-step approvals that kill velocity.",
+      "references": []
+    },
+    {
+      "id": "gh600-007",
+      "domain": "tools",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "A custom agent only needs to analyse code and write a plan. Which tool configuration follows least privilege?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Edit and delete tools only"
+        },
+        {
+          "id": "b",
+          "text": "Terminal access only"
+        },
+        {
+          "id": "c",
+          "text": "All built-in tools plus every MCP server"
+        },
+        {
+          "id": "d",
+          "text": "Read and search tools only"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "Grant only what the task requires. A planning agent needs read/search, not edit, terminal or external write access.",
+      "references": []
+    },
+    {
+      "id": "gh600-008",
+      "domain": "tools",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Your organization wants developers and agents to use only MCP servers that security has vetted. Which TWO controls achieve this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Increasing the model's temperature"
+        },
+        {
+          "id": "b",
+          "text": "Letting each developer add any server to their personal config"
+        },
+        {
+          "id": "c",
+          "text": "An MCP registry listing approved servers"
+        },
+        {
+          "id": "d",
+          "text": "Turning off code scanning"
+        },
+        {
+          "id": "e",
+          "text": "An MCP allow list policy restricting usage to approved servers"
+        }
+      ],
+      "answer": [
+        "c",
+        "e"
+      ],
+      "explanation": "A registry publishes the approved catalog; an allow list enforces that only those servers can be used.",
+      "references": []
+    },
+    {
+      "id": "gh600-009",
+      "domain": "tools",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "What is the main benefit of using GitHub's remote MCP server instead of running a GitHub MCP server locally?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It grants admin access to all repositories"
+        },
+        {
+          "id": "b",
+          "text": "It removes the need for any authentication"
+        },
+        {
+          "id": "c",
+          "text": "It only works with stdio transport"
+        },
+        {
+          "id": "d",
+          "text": "It is hosted by GitHub and reached over HTTP, so clients don't install or run it themselves"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "The remote server is hosted and accessed over HTTP; you still authenticate and should limit toolsets and permissions.",
+      "references": []
+    },
+    {
+      "id": "gh600-010",
+      "domain": "tools",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Copilot coding agent fails because a project dependency isn't installed in its environment. Where should you fix this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "In the issue description each time"
+        },
+        {
+          "id": "b",
+          "text": "In a copilot-setup-steps.yml workflow in .github/workflows with a job named copilot-setup-steps"
+        },
+        {
+          "id": "c",
+          "text": "In the repository README"
+        },
+        {
+          "id": "d",
+          "text": "In the agent's chat prompt"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Copilot coding agent's environment can be customised with a copilot-setup-steps.yml workflow whose job is named copilot-setup-steps, which runs before the agent starts.",
+      "references": []
+    },
+    {
+      "id": "gh600-011",
+      "domain": "tools",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Which behaviour describes how Copilot coding agent makes code changes safely?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It emails a patch to the repository owner"
+        },
+        {
+          "id": "b",
+          "text": "It works on its own branch and opens a pull request for review"
+        },
+        {
+          "id": "c",
+          "text": "It commits directly to the default branch"
+        },
+        {
+          "id": "d",
+          "text": "It force-pushes to any branch it can see"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Branch-based scope: the agent pushes to its own (copilot/...) branch and proposes changes via a pull request, so humans review before merge.",
+      "references": []
+    },
+    {
+      "id": "gh600-012",
+      "domain": "tools",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "An agent calls a rate-limited API that sometimes returns HTTP 429. What is the BEST handling?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Retry with exponential backoff and a maximum number of attempts, then escalate if it keeps failing"
+        },
+        {
+          "id": "b",
+          "text": "Ignore the error and continue as if the call succeeded"
+        },
+        {
+          "id": "c",
+          "text": "Retry in a tight loop until it succeeds"
+        },
+        {
+          "id": "d",
+          "text": "Fail the whole task immediately"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Transient errors warrant capped retries with backoff; after the cap, escalate rather than loop forever or pretend success.",
+      "references": []
+    },
+    {
+      "id": "gh600-013",
+      "domain": "tools",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO practices make agent actions traceable and accountable?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Keeping session logs of the agent's tool calls"
+        },
+        {
+          "id": "b",
+          "text": "Deleting the branch before review"
+        },
+        {
+          "id": "c",
+          "text": "Squashing all history into an anonymous commit"
+        },
+        {
+          "id": "d",
+          "text": "Linking the agent's pull request to the originating issue"
+        },
+        {
+          "id": "e",
+          "text": "Running the agent with a shared admin token"
+        }
+      ],
+      "answer": [
+        "a",
+        "d"
+      ],
+      "explanation": "Traceability means every action can be tied back to a trigger and inspected: issue → PR links and session logs do this. Shared admin tokens and anonymous history destroy attribution.",
+      "references": []
+    },
+    {
+      "id": "gh600-014",
+      "domain": "tools",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "An agent must operate where outbound internet access is restricted. How should you handle the environment constraint?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Allowlist only the specific hosts the task needs (e.g., package registries) and keep everything else blocked"
+        },
+        {
+          "id": "b",
+          "text": "Disable the agent"
+        },
+        {
+          "id": "c",
+          "text": "Give the agent unrestricted internet access"
+        },
+        {
+          "id": "d",
+          "text": "Ask the agent to find a proxy"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Environment-specific constraints are handled by explicitly allowing only required destinations; this preserves least privilege.",
+      "references": []
+    },
+    {
+      "id": "gh600-015",
+      "domain": "memory",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Which memory type is BEST for decisions that must survive across sessions and be auditable by the team?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The current context window"
+        },
+        {
+          "id": "b",
+          "text": "The model's training data"
+        },
+        {
+          "id": "c",
+          "text": "External memory stored as versioned files or issue/PR comments in the repository"
+        },
+        {
+          "id": "d",
+          "text": "An in-memory cache on the developer's laptop"
+        }
+      ],
+      "answer": [
+        "c"
+      ],
+      "explanation": "External, versioned memory (files in git, issues/PRs) is durable, shared, and reviewable. Context-window memory disappears with the session.",
+      "references": []
+    },
+    {
+      "id": "gh600-016",
+      "domain": "memory",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "An agent keeps applying an old naming convention the team abandoned months ago. What should you implement?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add more examples of the old convention"
+        },
+        {
+          "id": "b",
+          "text": "Disable all instructions"
+        },
+        {
+          "id": "c",
+          "text": "Increase the context window"
+        },
+        {
+          "id": "d",
+          "text": "Memory expiration/pruning and validation of remembered facts against the current code, plus a way to reset bad memories"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "Stale long-term memory needs expiration, pruning, validation against current state, and a reset path.",
+      "references": []
+    },
+    {
+      "id": "gh600-017",
+      "domain": "memory",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "A long-running agent task is interrupted and restarted. What lets it resume without repeating steps or reversing earlier decisions?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Re-running every previous tool call"
+        },
+        {
+          "id": "b",
+          "text": "Starting over from the original issue"
+        },
+        {
+          "id": "c",
+          "text": "Relying on the model to remember"
+        },
+        {
+          "id": "d",
+          "text": "A durable progress artifact (e.g., a plan with completed steps and recorded decisions) that the agent reads first on resume"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "Capture progress and decisions as durable artifacts; on resume, read them first and honour them.",
+      "references": []
+    },
+    {
+      "id": "gh600-018",
+      "domain": "memory",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Two tools give an agent different versions of the project's coding standards. Which risk is this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stale context only"
+        },
+        {
+          "id": "b",
+          "text": "Conflicting context"
+        },
+        {
+          "id": "c",
+          "text": "Tool timeout"
+        },
+        {
+          "id": "d",
+          "text": "Prompt injection"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Two sources of truth that disagree is conflicting context. Keep one shared source (e.g., repository custom instructions).",
+      "references": []
+    },
+    {
+      "id": "gh600-019",
+      "domain": "evaluation",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO are quantitative evaluation signals for an agent's pull request?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Number of code scanning alerts introduced"
+        },
+        {
+          "id": "b",
+          "text": "Whether the PR description feels clear"
+        },
+        {
+          "id": "c",
+          "text": "Alignment with the team's design taste"
+        },
+        {
+          "id": "d",
+          "text": "Test pass rate and CI status"
+        },
+        {
+          "id": "e",
+          "text": "Reviewer's sense of readability"
+        }
+      ],
+      "answer": [
+        "a",
+        "d"
+      ],
+      "explanation": "Scanner alerts and test/CI results are measurable. Readability, clarity and taste are qualitative signals (also valuable).",
+      "references": []
+    },
+    {
+      "id": "gh600-020",
+      "domain": "evaluation",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Before running an agent on a refactoring task, what should you define FIRST?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The number of commits it should make"
+        },
+        {
+          "id": "b",
+          "text": "The color scheme of the IDE"
+        },
+        {
+          "id": "c",
+          "text": "The model temperature"
+        },
+        {
+          "id": "d",
+          "text": "Expected outcome and constraints, such as no behaviour change, tests still pass, and no new dependencies"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "Success criteria and operational constraints come first so results can be evaluated against intent.",
+      "references": []
+    },
+    {
+      "id": "gh600-021",
+      "domain": "evaluation",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "An agent used the search tool with a malformed query, got an error, ignored it, and edited the wrong file. How do you classify the root cause?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Memory overflow"
+        },
+        {
+          "id": "b",
+          "text": "Environment outage"
+        },
+        {
+          "id": "c",
+          "text": "Tool misuse"
+        },
+        {
+          "id": "d",
+          "text": "Reasoning error"
+        }
+      ],
+      "answer": [
+        "c"
+      ],
+      "explanation": "Wrong arguments and ignoring a tool error are tool misuse. Tune tool descriptions/permissions and require checking tool results.",
+      "references": []
+    },
+    {
+      "id": "gh600-022",
+      "domain": "evaluation",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "An agent's fix fails in CI because a required system library is missing in its sandbox, even though the code is correct. Root cause category?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Context or environment issue"
+        },
+        {
+          "id": "b",
+          "text": "Reasoning error"
+        },
+        {
+          "id": "c",
+          "text": "Evaluation criteria too strict"
+        },
+        {
+          "id": "d",
+          "text": "Tool misuse"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Correct reasoning, correct tool use, but the environment lacks a dependency: a context/environment issue. Fix setup steps.",
+      "references": []
+    },
+    {
+      "id": "gh600-023",
+      "domain": "evaluation",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Evaluation shows an agent often edits files outside the requested area. Which tuning is MOST direct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Disable CI"
+        },
+        {
+          "id": "b",
+          "text": "Remove tests so changes pass faster"
+        },
+        {
+          "id": "c",
+          "text": "Revise instructions and constraints to define the allowed scope, and narrow tool access/permissions accordingly"
+        },
+        {
+          "id": "d",
+          "text": "Use a larger model"
+        }
+      ],
+      "answer": [
+        "c"
+      ],
+      "explanation": "Tune according to the failure: scope creep is addressed with clearer constraints and tighter tool access.",
+      "references": []
+    },
+    {
+      "id": "gh600-024",
+      "domain": "evaluation",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Where should you look FIRST to diagnose why an agent's run failed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A new run with a different model"
+        },
+        {
+          "id": "b",
+          "text": "Only the final diff"
+        },
+        {
+          "id": "c",
+          "text": "The model vendor's status page"
+        },
+        {
+          "id": "d",
+          "text": "The artifacts it left: logs/session transcript, plan, tool-call traces, outputs and workflow runs"
+        }
+      ],
+      "answer": [
+        "d"
+      ],
+      "explanation": "Failures are identified from logs, plans, traces, outputs and workflow artifacts before changing anything.",
+      "references": []
+    },
+    {
+      "id": "gh600-025",
+      "domain": "multi-agent",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Three agents work in parallel on the same repository and keep overwriting each other's changes. What is the BEST fix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Isolate each agent in its own branch/worktree with clearly separated tasks, then integrate through pull requests"
+        },
+        {
+          "id": "b",
+          "text": "Let the last agent win"
+        },
+        {
+          "id": "c",
+          "text": "Run them all on the default branch"
+        },
+        {
+          "id": "d",
+          "text": "Reduce the number of tests"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Isolation (separate branches/worktrees) plus clear task ownership prevents overlapping changes during parallel execution.",
+      "references": []
+    },
+    {
+      "id": "gh600-026",
+      "domain": "multi-agent",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "One agent splits a feature into subtasks, assigns them to specialised agents, and integrates their results. Which pattern is this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Orchestrator-worker (supervisor)"
+        },
+        {
+          "id": "b",
+          "text": "Single-agent loop"
+        },
+        {
+          "id": "c",
+          "text": "Batch processing"
+        },
+        {
+          "id": "d",
+          "text": "Peer-to-peer gossip"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "A coordinating agent delegating to workers and integrating results is the orchestrator-worker pattern.",
+      "references": []
+    },
+    {
+      "id": "gh600-027",
+      "domain": "multi-agent",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO indicate a STALLED multi-agent execution?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A reviewer approved the PR"
+        },
+        {
+          "id": "b",
+          "text": "An agent has produced no progress or artifacts well past its expected duration"
+        },
+        {
+          "id": "c",
+          "text": "CI passed on first try"
+        },
+        {
+          "id": "d",
+          "text": "Two agents keep handing the same task back and forth without completing it"
+        },
+        {
+          "id": "e",
+          "text": "All subtasks finished and the PR is open"
+        }
+      ],
+      "answer": [
+        "b",
+        "d"
+      ],
+      "explanation": "No progress over time and ping-pong handoffs are stall/degradation signals; use timeouts and escalate.",
+      "references": []
+    },
+    {
+      "id": "gh600-028",
+      "domain": "multi-agent",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Half of a multi-agent refactor completed before an agent crashed, leaving the codebase inconsistent. What is the BEST recovery?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Roll back the partial changes (e.g., discard or revert the branch) and either retry the subtask or escalate to a human with the collected artifacts"
+        },
+        {
+          "id": "b",
+          "text": "Start a new agent on main without context"
+        },
+        {
+          "id": "c",
+          "text": "Delete the logs"
+        },
+        {
+          "id": "d",
+          "text": "Merge what exists and hope"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Recovery patterns: rollback partial work, then retry or human-in-the-loop, using artifacts to understand what happened.",
+      "references": []
+    },
+    {
+      "id": "gh600-029",
+      "domain": "multi-agent",
+      "type": "single",
+      "difficulty": "hard",
+      "question": "You need to replace the reviewer agent in an active multi-agent workflow. What minimises disruption?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Delete the old agent mid-run"
+        },
+        {
+          "id": "b",
+          "text": "Version the agent definition, introduce the new one for new work while in-flight tasks finish, and keep the old agent's history for audit"
+        },
+        {
+          "id": "c",
+          "text": "Change all agents at once"
+        },
+        {
+          "id": "d",
+          "text": "Disable logging during the switch"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Update/replace without disrupting active workflows and retire agents while preserving auditability.",
+      "references": []
+    },
+    {
+      "id": "gh600-030",
+      "domain": "multi-agent",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "For post-hoc analysis of a multi-agent incident, which information is MOST valuable?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The number of agents used"
+        },
+        {
+          "id": "b",
+          "text": "Recorded handoffs, key decisions and outcomes per agent, with links to their artifacts"
+        },
+        {
+          "id": "c",
+          "text": "Each agent's model temperature"
+        },
+        {
+          "id": "d",
+          "text": "Only the final merged code"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Documenting handoffs, decisions and outcomes across agents makes behaviour reviewable after the fact.",
+      "references": []
+    },
+    {
+      "id": "gh600-031",
+      "domain": "guardrails",
+      "type": "single",
+      "difficulty": "easy",
+      "question": "Which action SHOULD require explicit human authorization even in a highly autonomous setup?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Deploying to production"
+        },
+        {
+          "id": "b",
+          "text": "Reading files in the repository"
+        },
+        {
+          "id": "c",
+          "text": "Running unit tests in the sandbox"
+        },
+        {
+          "id": "d",
+          "text": "Writing a plan"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Irreversible or high-impact actions (production deploys) need explicit authorization or a controlled path; low-risk actions should not.",
+      "references": []
+    },
+    {
+      "id": "gh600-032",
+      "domain": "guardrails",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "Security review is slowing delivery because every agent PR needs three approvals, even for README typos. What should you do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Remove all reviews"
+        },
+        {
+          "id": "b",
+          "text": "Stop using agents"
+        },
+        {
+          "id": "c",
+          "text": "Right-size approvals by risk: keep strict gates for sensitive changes and reduce approvals that don't materially reduce risk"
+        },
+        {
+          "id": "d",
+          "text": "Add a fourth approval"
+        }
+      ],
+      "answer": [
+        "c"
+      ],
+      "explanation": "Classify actions by risk and minimise approvals that add delay without reducing risk; excessive approvals lead to rubber-stamping.",
+      "references": []
+    },
+    {
+      "id": "gh600-033",
+      "domain": "guardrails",
+      "type": "single",
+      "difficulty": "medium",
+      "question": "An agent attempts to commit an API key to the repository. Which guardrail is MOST appropriate?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Block the action outright (e.g., secret scanning push protection) because it violates security policy"
+        },
+        {
+          "id": "b",
+          "text": "Ask a human to approve the commit"
+        },
+        {
+          "id": "c",
+          "text": "Log it and continue"
+        },
+        {
+          "id": "d",
+          "text": "Let the reviewer notice later"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Actions that violate defined security policy should be blocked, not merely approved.",
+      "references": []
+    },
+    {
+      "id": "gh600-034",
+      "domain": "guardrails",
+      "type": "multi",
+      "difficulty": "medium",
+      "question": "Which TWO apply least privilege to an agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Allowing unrestricted network access"
+        },
+        {
+          "id": "b",
+          "text": "A token scoped to a single repository with only the permissions the task needs"
+        },
+        {
+          "id": "c",
+          "text": "Restricting the agent to its own branch"
+        },
+        {
+          "id": "d",
+          "text": "Granting write access to all repositories for convenience"
+        },
+        {
+          "id": "e",
+          "text": "Using an organization owner's personal access token"
+        }
+      ],
+      "answer": [
+        "b",
+        "c"
+      ],
+      "explanation": "Scope permissions and execution context narrowly: single repo, minimal permissions, own branch.",
+      "references": []
+    },
+    {
+      "id": "gh600-035",
+      "domain": "guardrails",
+      "type": "single",
+      "difficulty": "hard",
+      "question": "Why do GitHub Actions workflows on pull requests created by Copilot coding agent NOT run automatically?",
+      "options": [
+        {
+          "id": "a",
+          "text": "To keep a human in control before agent-written code runs with access to repository secrets and resources"
+        },
+        {
+          "id": "b",
+          "text": "To save Actions minutes only"
+        },
+        {
+          "id": "c",
+          "text": "Actions doesn't support agent pull requests"
+        },
+        {
+          "id": "d",
+          "text": "Because agent PRs are always drafts forever"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Requiring approval before workflows run on agent PRs is a guardrail: code produced by the agent doesn't execute with privileged access until a human checks it.",
+      "references": [
+        "https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations"
+      ]
+    }
+  ]
+}
