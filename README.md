@@ -33,6 +33,7 @@ Serves both protocol eras over stdio (2026-07-28 and 2025-era `initialize` clien
 | tool | `reset_progress` | Clear saved progress |
 | resource | `cert://{certId}` | Overview JSON |
 | resource | `cert://{certId}/topics/{topicId}` | Topic markdown |
+| prompt | `list` | Pick a certification from a numbered list, then choose an activity |
 | prompt | `study_plan`, `quiz_me`, `explain_concept` | Guided workflows |
 
 ## Quick start

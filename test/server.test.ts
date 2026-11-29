@@ -199,6 +199,15 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     expect(done.completion.values).toContain("gh-600");
   });
 
+  it("list prompt lists certifications to choose from", async () => {
+    const p = await t.client.getPrompt({ name: "list" });
+    const text = (p.messages[0]!.content as { text: string }).text;
+    expect(text).toMatch(/1\. AWS Certified Cloud Practitioner \(CLF-C02\)/);
+    expect(text).toMatch(/2\. GitHub Certified: Agentic AI Developer \(GH-600\)/);
+    expect(text).toContain("Take a mock exam");
+    expect(text).not.toContain("you've answered");
+  });
+
   it("rejects unknown resources", async () => {
     await expect(t.client.readResource({ uri: "cert://aws-clf-c02/topics/nope" })).rejects.toThrow(/not found/i);
   });
