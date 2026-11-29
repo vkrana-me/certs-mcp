@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Certification, Question } from "../schema.js";
 import type { CertStore } from "../store/certStore.js";
-import type { ProgressStore } from "../store/progressStore.js";
+import type { ProfileProgress } from "../store/progressStore.js";
 
 export type Mode = "practice" | "exam";
 export type Focus = "all" | "unseen" | "incorrect" | "weak";
@@ -33,6 +33,8 @@ export interface Session {
   answers: Answered[];
   startedAt: string;
   finishedAt?: string;
+  /** progress bucket this session records into (tracked user or guest) */
+  progress: ProfileProgress;
 }
 
 /** Question as shown to the user: never includes the answer. */
@@ -65,13 +67,12 @@ export class SessionManager {
 
   constructor(
     private readonly certs: CertStore,
-    private readonly progress: ProgressStore,
     private readonly rand: () => number = Math.random,
   ) {}
 
-  start(opts: StartOptions): Session {
+  start(opts: StartOptions, progress: ProfileProgress): Session {
     const cert = this.certs.require(opts.certId);
-    const pool = this.selectPool(cert, opts);
+    const pool = this.selectPool(cert, opts, progress);
     if (pool.length === 0) {
       throw new Error("No questions match the given filters. Try widening domains/difficulty or focus=all.");
     }
@@ -87,13 +88,14 @@ export class SessionManager {
       cursor: 0,
       answers: [],
       startedAt: new Date().toISOString(),
+      progress,
     };
     this.sessions.set(session.id, session);
     return session;
   }
 
-  private selectPool(cert: Certification, opts: StartOptions): Question[] {
-    const prog = this.progress.cert(cert.id);
+  private selectPool(cert: Certification, opts: StartOptions, progress: ProfileProgress): Question[] {
+    const prog = progress.cert(cert.id);
     let pool = cert.questions.filter(
       (q) =>
         (!opts.domains?.length || opts.domains.includes(q.domain)) &&
@@ -177,7 +179,7 @@ export class SessionManager {
     const correct = sameSet(original, q.answer);
     s.answers.push({ questionId: q.id, given: original, correct });
     s.cursor++;
-    this.progress.recordAnswer(s.certId, q.id, correct);
+    s.progress.recordAnswer(s.certId, q.id, correct);
 
     const finished = s.cursor >= s.questionIds.length;
     const feedback =
@@ -202,7 +204,7 @@ export class SessionManager {
     if (!s.finishedAt) {
       s.finishedAt = new Date().toISOString();
       const correctCount = s.answers.filter((a) => a.correct).length;
-      this.progress.recordSession({
+      s.progress.recordSession({
         sessionId: s.id,
         certId: s.certId,
         mode: s.mode,

@@ -9,6 +9,8 @@ export interface Config {
   dataDirs: string[];
   /** Where progress is persisted. */
   progressFile: string;
+  /** Preselected progress mode: "guest" or a nickname/email. Unset = ask the user. */
+  profile?: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -22,5 +24,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     dataDirs: [builtIn, ...extra],
     progressFile: join(home, "progress.json"),
+    profile: env.CERTS_MCP_PROFILE?.trim() || undefined,
   };
 }

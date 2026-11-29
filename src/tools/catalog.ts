@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { json, type AppContext } from "../context.js";
 
-export function registerCatalogTools(server: McpServer, { certs, progress }: AppContext) {
+export function registerCatalogTools(server: McpServer, { certs, choice }: AppContext) {
   server.registerTool(
     "list_certifications",
     {
@@ -33,7 +33,7 @@ export function registerCatalogTools(server: McpServer, { certs, progress }: App
     },
     async ({ certId }) => {
       const c = certs.require(certId);
-      const read = progress.cert(certId).topicsRead;
+      const read = choice.active()?.cert(certId).topicsRead ?? {};
       return json({
         id: c.id,
         name: c.name,
@@ -62,7 +62,7 @@ export function registerCatalogTools(server: McpServer, { certs, progress }: App
     },
     async ({ certId, topicId }) => {
       const t = certs.topic(certId, topicId);
-      progress.markTopicRead(certId, topicId);
+      choice.active()?.markTopicRead(certId, topicId);
       const body = [
         `# ${t.title}`,
         "",

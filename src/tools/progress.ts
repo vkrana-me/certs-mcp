@@ -1,9 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { json, type AppContext } from "../context.js";
+import { choiceRequired, json, type AppContext } from "../context.js";
 import { domainStats, weakDomains } from "../practice/stats.js";
 
-export function registerProgressTools(server: McpServer, { certs, progress }: AppContext) {
+export function registerProgressTools(server: McpServer, { certs, choice }: AppContext) {
   server.registerTool(
     "get_progress",
     {
@@ -14,11 +14,15 @@ export function registerProgressTools(server: McpServer, { certs, progress }: Ap
     },
     async ({ certId }) => {
       const cert = certs.require(certId);
-      const p = progress.cert(certId);
+      const profile = choice.active();
+      if (!profile) return choiceRequired();
+      const p = profile.cert(certId);
       const stats = domainStats(cert, p);
       const seen = Object.keys(p.questions).length;
       return json({
         certId,
+        mode: profile.persisted ? "tracked" : "guest",
+        userId: profile.userId,
         questionsSeen: seen,
         questionsTotal: cert.questions.length,
         topicsRead: Object.keys(p.topicsRead).length,
@@ -34,14 +38,17 @@ export function registerProgressTools(server: McpServer, { certs, progress }: Ap
     "reset_progress",
     {
       title: "Reset progress",
-      description: "Delete saved progress for one certification, or all if certId omitted. Confirm with the user first.",
+      description:
+        "Delete the current user's progress for one certification, or all if certId omitted. Confirm with the user first.",
       inputSchema: z.object({ certId: z.string().optional() }),
       annotations: { destructiveHint: true },
     },
     async ({ certId }) => {
       if (certId) certs.require(certId);
-      progress.reset(certId);
-      return json({ reset: certId ?? "all" });
+      const profile = choice.active();
+      if (!profile) return choiceRequired();
+      profile.reset(certId);
+      return json({ reset: certId ?? "all", userId: profile.userId ?? "guest" });
     },
   );
 }

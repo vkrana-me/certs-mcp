@@ -11,7 +11,8 @@ Serves both protocol eras over stdio (2026-07-28 and 2025-era `initialize` clien
 - Practice: `practice` mode (instant feedback + explanation) or `exam` mode (results at the end).
 - Smart selection: `focus` = `all` | `unseen` | `incorrect` | `weak`.
 - Options shuffled and relabelled A, B, C… so answers never leak.
-- Progress persisted to `~/.certs-mcp/progress.json` (per-question history, sessions, topics read, weak domains).
+- Opt-in progress: before practicing, the user picks **track my progress** (under a unique nickname or email) or **guest** (nothing saved).
+- Tracked progress persisted to `~/.certs-mcp/progress.json` per user (per-question history, sessions, topics read, weak domains); returning users get their history back.
 
 ## MCP surface
 
@@ -21,6 +22,8 @@ Serves both protocol eras over stdio (2026-07-28 and 2025-era `initialize` clien
 | tool | `get_certification` | Exam info, domains, topics |
 | tool | `read_topic` | Study notes (marks read) |
 | tool | `search_content` | Keyword search |
+| tool | `set_progress_mode` | Track progress (nickname/email) or guest |
+| tool | `get_progress_mode` | Current mode and user |
 | tool | `start_practice` | Start quiz session |
 | tool | `submit_answer` | Answer current question |
 | tool | `get_current_question` | Re-show current question |
@@ -71,6 +74,19 @@ claude mcp add certs -- node /absolute/path/to/certs-mcp/dist/index.js
 |---------|---------|---------|
 | `CERTS_DATA_DIR` | — | Extra dirs (`:`-separated) with cert JSON files. Same `id` overrides built-in. |
 | `CERTS_MCP_HOME` | `~/.certs-mcp` | Where `progress.json` lives. |
+| `CERTS_MCP_PROFILE` | — | Skip the question: `guest` or a nickname/email to track under. |
+
+## Progress opt-in
+
+Until the user chooses, `start_practice`, `get_progress` and `reset_progress` return
+`status: "progress_choice_required"` with two options for the assistant to present:
+
+1. **Yes, track my progress** – the assistant asks for a unique nickname (3-40 chars: letters, digits, `.` `_` `-`) or an email, then calls `set_progress_mode { trackProgress: true, userId }`. Ids are case-insensitive.
+2. **No, practice as a guest** – `set_progress_mode { trackProgress: false }`; progress lives in memory only.
+
+The nickname/email is self-declared and stored in plain text in the local progress file. That is fine for a
+local, single-user server; a remote deployment should take the user's identity from authentication instead.
+Progress files from before this feature are kept under the `default` profile.
 
 ## Adding a certification
 
