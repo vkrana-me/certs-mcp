@@ -1,6 +1,19 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CertificationSchema, type Certification, type Question, type Topic } from "../schema.js";
+import { parseCertMarkdown } from "./markdown.js";
+
+/** Bank file extensions the loader reads. Markdown is the primary format; JSON stays supported. */
+export const BANK_EXTENSIONS = [".md", ".json"];
+
+export const isBankFile = (file: string) => BANK_EXTENSIONS.some((ext) => file.endsWith(ext)) && !/^readme\.md$/i.test(file);
+
+/** Read and validate one bank file (.md or .json). */
+export async function readCertFile(path: string) {
+  const text = await readFile(path, "utf8");
+  const raw = path.endsWith(".md") ? parseCertMarkdown(text) : JSON.parse(text);
+  return CertificationSchema.safeParse(raw);
+}
 
 export class CertStore {
   private certs = new Map<string, Certification>();
@@ -10,7 +23,7 @@ export class CertStore {
     for (const dir of dirs) {
       let files: string[];
       try {
-        files = (await readdir(dir)).filter((f) => f.endsWith(".json"));
+        files = (await readdir(dir)).filter(isBankFile).sort();
       } catch {
         log(`[certs-mcp] data dir not found, skipping: ${dir}`);
         continue;
@@ -18,8 +31,7 @@ export class CertStore {
       for (const file of files) {
         const path = join(dir, file);
         try {
-          const raw = JSON.parse(await readFile(path, "utf8"));
-          const parsed = CertificationSchema.safeParse(raw);
+          const parsed = await readCertFile(path);
           if (!parsed.success) {
             log(`[certs-mcp] invalid cert file ${path}: ${parsed.error.message}`);
             continue;

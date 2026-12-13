@@ -253,6 +253,8 @@ export class SessionManager {
               correct: a.correct,
               yourAnswer: this.toLabel(s, q, a.given),
               correctAnswer: this.toLabel(s, q, q.answer),
+              yourAnswerText: a.given.map((id) => q.options.find((o) => o.id === id)?.text ?? id),
+              correctAnswerText: q.answer.map((id) => q.options.find((o) => o.id === id)?.text ?? id),
               explanation: q.explanation,
             };
           })

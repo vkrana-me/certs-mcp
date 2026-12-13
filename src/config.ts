@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const packageRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
 export interface Config {
-  /** Directories containing `<cert-id>.json` files. Later dirs override earlier ones. */
+  /** Directories containing `<cert-id>.md` (or `.json`) bank files. Later dirs override earlier ones. */
   dataDirs: string[];
   /** Where progress is persisted. */
   progressFile: string;

@@ -1,26 +1,54 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { json, type AppContext } from "../context.js";
+import { appMeta } from "../apps.js";
+import { json, view, type AppContext } from "../context.js";
+import type { Certification } from "../schema.js";
 
 export function registerCatalogTools(server: McpServer, { certs, choice }: AppContext) {
+  const summaries = () =>
+    certs.list().map((c) => ({
+      id: c.id,
+      name: c.name,
+      vendor: c.vendor,
+      code: c.code,
+      topics: c.topics.length,
+      questions: c.questions.length,
+    }));
+
+  const detail = (c: Certification) => {
+    const read = choice.active()?.cert(c.id).topicsRead ?? {};
+    return {
+      id: c.id,
+      name: c.name,
+      vendor: c.vendor,
+      code: c.code,
+      description: c.description,
+      examInfo: c.examInfo,
+      domains: c.domains.map((d) => ({
+        ...d,
+        topics: c.topics.filter((t) => t.domain === d.id).map((t) => ({ id: t.id, title: t.title, read: Boolean(read[t.id]) })),
+        questions: c.questions.filter((q) => q.domain === d.id).length,
+      })),
+    };
+  };
+
+  // The app can't always call get_progress_mode itself, so picker results carry the current choice.
+  const progressMode = () => {
+    const m = choice.current;
+    return m.kind === "undecided" ? { mode: "undecided" } : { mode: m.kind, userId: m.progress.userId };
+  };
+
   server.registerTool(
     "list_certifications",
     {
       title: "List certifications",
       description: "List all certifications available for study and practice.",
       annotations: { readOnlyHint: true },
+      _meta: appMeta,
     },
-    async () =>
-      json(
-        certs.list().map((c) => ({
-          id: c.id,
-          name: c.name,
-          vendor: c.vendor,
-          code: c.code,
-          topics: c.topics.length,
-          questions: c.questions.length,
-        })),
-      ),
+    // `details` lets the app show domains and topics without a second tool call,
+    // which some hosts won't relay from inside the app.
+    async () => view("picker", summaries(), { details: certs.list().map(detail), progressMode: progressMode() }),
   );
 
   server.registerTool(
@@ -30,23 +58,11 @@ export function registerCatalogTools(server: McpServer, { certs, choice }: AppCo
       description: "Exam format, domains with weights, and topic list for one certification.",
       inputSchema: z.object({ certId: z.string().describe("Certification id from list_certifications") }),
       annotations: { readOnlyHint: true },
+      _meta: appMeta,
     },
     async ({ certId }) => {
       const c = certs.require(certId);
-      const read = choice.active()?.cert(c.id).topicsRead ?? {};
-      return json({
-        id: c.id,
-        name: c.name,
-        vendor: c.vendor,
-        code: c.code,
-        description: c.description,
-        examInfo: c.examInfo,
-        domains: c.domains.map((d) => ({
-          ...d,
-          topics: c.topics.filter((t) => t.domain === d.id).map((t) => ({ id: t.id, title: t.title, read: Boolean(read[t.id]) })),
-          questions: c.questions.filter((q) => q.domain === d.id).length,
-        })),
-      });
+      return view("picker", detail(c), { selected: c.id, certs: summaries(), progressMode: progressMode() });
     },
   );
 
