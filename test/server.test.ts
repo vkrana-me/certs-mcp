@@ -1,4 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { FEEDBACK_RULE } from "../src/prompts.js";
 import { createMcpHandler, InMemoryTransport } from "@modelcontextprotocol/server";
 import { access, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,7 +13,10 @@ const parse = (r: unknown) => JSON.parse((r as TextResult).content[0]!.text);
 
 type Era = "modern" | "legacy";
 
-async function setup(era: Era, existingHome?: string) {
+/** Client capabilities of a host that renders MCP Apps. */
+const UI_HOST = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+
+async function setup(era: Era, existingHome?: string, capabilities?: Record<string, unknown>) {
   const home = existingHome ?? (await mkdtemp(join(tmpdir(), "certs-mcp-")));
   const config = loadConfig({ CERTS_MCP_HOME: home });
   const ctx = await createContext(config);
@@ -25,7 +29,7 @@ async function setup(era: Era, existingHome?: string) {
     const transport = new StreamableHTTPClientTransport(new URL("http://localhost/mcp"), {
       fetch: (url, init) => handler.fetch(new Request(url, init)),
     });
-    client = new Client({ name: "test", version: "0.0.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    client = new Client({ name: "test", version: "0.0.0" }, { capabilities, versionNegotiation: { mode: { pin: "2026-07-28" } } });
     await client.connect(transport);
     close = async () => {
       await client.close();
@@ -35,7 +39,7 @@ async function setup(era: Era, existingHome?: string) {
     // 2025 era: classic initialize handshake over an in-memory pair (both ends from one package).
     const server = createServer(ctx);
     const [clientT, serverT] = InMemoryTransport.createLinkedPair();
-    client = new Client({ name: "test", version: "0.0.0" });
+    client = new Client({ name: "test", version: "0.0.0" }, { capabilities });
     await server.connect(serverT);
     await client.connect(clientT);
     close = async () => {
@@ -105,8 +109,11 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
   it("exam mode hides feedback until the end", async () => {
     await t.call("set_progress_mode", { trackProgress: false });
     const start = parse(await t.call("start_practice", { certId: "aws-clf-c02", count: 2, mode: "exam" }));
-    const r1 = parse(await t.call("submit_answer", { sessionId: start.sessionId, answer: "A" }));
+    const r1raw = (await t.call("submit_answer", { sessionId: start.sessionId, answer: "A" })) as { structuredContent: Record<string, unknown> };
+    const r1 = parse(r1raw);
     expect(r1.feedback).toEqual({ recorded: true });
+    // no running score either: it would reveal correctness
+    expect(r1raw.structuredContent.score).toBeUndefined();
     const mid = parse(await t.call("get_current_question", { sessionId: start.sessionId }));
     expect(mid.position).toBe(2);
     const end = parse(await t.call("end_session", { sessionId: start.sessionId }));
@@ -199,6 +206,13 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     expect(done.completion.values).toContain("gh-600");
   });
 
+  it("quiz_me prompt limits feedback to the bank's explanation", async () => {
+    const p = await t.client.getPrompt({ name: "quiz_me", arguments: { certId: "gh-600" } });
+    const text = (p.messages[0]!.content as { text: string }).text;
+    expect(text).toContain(FEEDBACK_RULE);
+    expect(text).not.toContain("explain the result");
+  });
+
   it("list prompt lists certifications to choose from", async () => {
     const p = await t.client.getPrompt({ name: "list" });
     const text = (p.messages[0]!.content as { text: string }).text;
@@ -206,6 +220,87 @@ describe.each<Era>(["modern", "legacy"])("certs-mcp (%s era)", (era) => {
     expect(text).toMatch(/2\. GitHub Certified: Agentic AI Developer \(GH-600\)/);
     expect(text).toContain("Take a mock exam");
     expect(text).not.toContain("you've answered");
+  });
+
+  it("links UI tools to the MCP App resource", async () => {
+    const tools = (await t.client.listTools()).tools;
+    const uiOf = (name: string) => (tools.find((x) => x.name === name)?._meta as { ui?: { resourceUri?: string } } | undefined)?.ui?.resourceUri;
+    for (const name of ["list_certifications", "get_certification", "start_practice", "submit_answer", "get_current_question", "end_session", "get_progress"]) {
+      expect(uiOf(name), name).toBe("ui://certs/app.html");
+    }
+    expect(uiOf("set_progress_mode")).toBeUndefined();
+
+    const res = await t.client.readResource({ uri: "ui://certs/app.html" });
+    const content = res.contents[0] as { mimeType: string; text: string };
+    expect(content.mimeType).toBe("text/html;profile=mcp-app");
+    expect(content.text).toMatch(/^<!doctype html>/i);
+  });
+
+  it("returns structured view data for the app", async () => {
+    const sc = (r: unknown) => (r as { structuredContent: Record<string, any> }).structuredContent;
+
+    const list = sc(await t.call("list_certifications"));
+    expect(list.view).toBe("picker");
+    expect(list.data.map((c: { id: string }) => c.id)).toContain("aws-clf-c02");
+    // Domains ride along with the list so the picker never needs an app-initiated call.
+    const gh = list.details.find((d: { id: string }) => d.id === "gh-600");
+    expect(gh.domains.length).toBeGreaterThan(0);
+    expect(gh.domains[0].topics.length).toBeGreaterThan(0);
+    const detail = sc(await t.call("get_certification", { certId: "GH-600" }));
+    expect(detail).toMatchObject({ view: "picker", selected: "gh-600" });
+    expect(detail.certs.map((c: { id: string }) => c.id)).toEqual(list.data.map((c: { id: string }) => c.id));
+
+    expect(sc(await t.call("start_practice", { certId: "aws-clf-c02" })).view).toBe("choice");
+
+    await t.call("set_progress_mode", { trackProgress: false });
+    const start = sc(await t.call("start_practice", { certId: "aws-clf-c02", count: 1, shuffleOptions: false }));
+    expect(start).toMatchObject({ view: "quiz", cert: { code: "CLF-C02", passPct: 70 } });
+    expect(start.cert.domains.security).toBe("Security and Compliance");
+
+    const sessionId = start.data.sessionId as string;
+    const answered = sc(await t.call("submit_answer", { sessionId, answer: "A" }));
+    expect(answered).toMatchObject({ view: "quiz", sessionId, mode: "practice" });
+    // Running score lets a card keep count across answers given in chat.
+    expect(answered.score).toEqual({ answered: 1, correct: answered.data.feedback.correct ? 1 : 0 });
+    expect(answered.data.summary.review[0].yourAnswerText).toHaveLength(1);
+    expect(answered.data.summary.review[0].correctAnswerText.length).toBeGreaterThan(0);
+
+    expect(sc(await t.call("get_current_question", { sessionId })).view).toBe("results");
+    expect(sc(await t.call("end_session", { sessionId })).view).toBe("results");
+    const prog = sc(await t.call("get_progress", { certId: "aws-clf-c02" }));
+    expect(prog).toMatchObject({ view: "progress", data: { sessionsTotal: 1 } });
+  });
+
+  it("keeps quiz text short when the host renders the app card", async () => {
+    const text = (r: unknown) => (r as TextResult).content[0]!.text;
+    // Without UI support the model gets the full question JSON.
+    await t.call("set_progress_mode", { trackProgress: false });
+    const plain = text(await t.call("start_practice", { certId: "aws-clf-c02", count: 1 }));
+    expect(JSON.parse(plain).question.options.length).toBeGreaterThan(1);
+
+    const ui = await setup(era, undefined, UI_HOST);
+    try {
+      await ui.call("set_progress_mode", { trackProgress: false });
+      const start = (await ui.call("start_practice", { certId: "aws-clf-c02", count: 2, shuffleOptions: false })) as TextResult & {
+        structuredContent: Record<string, unknown>;
+        _meta: Record<string, { view: string; data: { sessionId: string; question: { question: string; options: { text: string }[] } } }>;
+      };
+      // The card payload rides in _meta; nothing the model may see carries the question.
+      const payload = start._meta["certs-mcp/view"]!;
+      expect(payload.view).toBe("quiz");
+      expect(start.structuredContent).toEqual({ view: "quiz", note: text(start) });
+      expect(start.structuredContent.note).toContain(payload.data.sessionId);
+      const q = payload.data.question;
+      expect(text(start)).toContain("Do NOT repeat");
+      expect(text(start)).not.toContain(q.question);
+      for (const o of q.options) expect(text(start)).not.toContain(o.text);
+
+      const answered = text(await ui.call("submit_answer", { sessionId: payload.data.sessionId, answer: "A" }));
+      expect(answered).toMatch(/Answer A was (correct|incorrect)/);
+      expect(answered).toContain("question 2 of 2");
+    } finally {
+      await ui.close();
+    }
   });
 
   it("rejects unknown resources", async () => {

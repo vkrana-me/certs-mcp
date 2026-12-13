@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { choiceRequired, json, type AppContext } from "../context.js";
+import { appMeta, certInfo } from "../apps.js";
+import { choiceRequired, json, view, type AppContext } from "../context.js";
 import { domainStats, weakDomains } from "../practice/stats.js";
 
 export function registerProgressTools(server: McpServer, { certs, choice }: AppContext) {
@@ -11,6 +12,7 @@ export function registerProgressTools(server: McpServer, { certs, choice }: AppC
       description: "Per-domain accuracy, coverage, topics read, recent sessions and weakest areas for a certification.",
       inputSchema: z.object({ certId: z.string() }),
       annotations: { readOnlyHint: true },
+      _meta: appMeta,
     },
     async ({ certId }) => {
       const cert = certs.require(certId);
@@ -19,7 +21,7 @@ export function registerProgressTools(server: McpServer, { certs, choice }: AppC
       const p = profile.cert(cert.id);
       const stats = domainStats(cert, p);
       const seen = Object.keys(p.questions).length;
-      return json({
+      return view("progress", {
         certId: cert.id,
         mode: profile.persisted ? "tracked" : "guest",
         userId: profile.userId,
@@ -29,8 +31,9 @@ export function registerProgressTools(server: McpServer, { certs, choice }: AppC
         topicsTotal: cert.topics.length,
         domains: stats,
         weakest: weakDomains(stats).slice(0, 3).map((d) => d.domainId),
+        sessionsTotal: p.sessions.length,
         recentSessions: p.sessions.slice(-5).reverse(),
-      });
+      }, { cert: certInfo(cert) });
     },
   );
 

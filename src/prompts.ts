@@ -3,6 +3,10 @@ import { z } from "zod";
 import type { AppContext } from "./context.js";
 import { domainStats, weakDomains } from "./practice/stats.js";
 
+/** How the assistant presents answer feedback: the bank's explanation only, nothing added. */
+export const FEEDBACK_RULE =
+  "When giving feedback, show only: whether I was right, the correct option(s), and the explanation from the result, word for word. Add no extra explanation, tips or commentary of your own unless I ask for more.";
+
 export function registerPrompts(server: McpServer, { certs, choice }: AppContext) {
   // certId argument with autocompletion of ids and exam codes (e.g. "gh-600" or "GH-600")
   const certIdArg = () =>
@@ -46,7 +50,7 @@ export function registerPrompts(server: McpServer, { certs, choice }: AppContext
               "nickname or email, or practice as a guest, and call set_progress_mode with my answer.",
             "Wait for my reply at each step; don't choose for me.",
           ].join("\n")
-        : "There are no certifications loaded yet. Tell me to add a question bank JSON file to data/certs/ (see README).";
+        : "There are no certifications loaded yet. Tell me to add a question bank Markdown file to data/certs/ (see README).";
       return { messages: [{ role: "user", content: { type: "text", text } }] };
     },
   );
@@ -107,8 +111,11 @@ export function registerPrompts(server: McpServer, { certs, choice }: AppContext
             text:
               `Quiz me on ${certId}${domain ? ` (domain ${domain})` : ""} with ${count ?? "10"} questions. ` +
               "If you have not yet, ask me whether to save my progress (nickname or email) or practice as a guest, and call set_progress_mode. " +
-              "Then call start_practice, show one question at a time with lettered options, wait for my answer, " +
-              "then call submit_answer and explain the result. Never reveal the answer before I respond.",
+              "Then call start_practice. If the result renders as an interactive quiz card, the card is the whole UI: " +
+              "don't repeat its question, options or feedback in chat. Otherwise show one question at a time with lettered options. " +
+              "Wait for my answer, then call submit_answer. Without a card, show its feedback, then the next question. " +
+              "Never reveal the answer before I respond. " +
+              FEEDBACK_RULE,
           },
         },
       ],
