@@ -6,9 +6,15 @@ export interface DomainStat {
   domainName: string;
   weight: number;
   totalQuestions: number;
+  /** Distinct questions answered at least once. */
   seen: number;
+  /** Seen questions whose latest answer was correct (correct + incorrect = seen). */
   correct: number;
+  /** Seen questions whose latest answer was wrong. */
   incorrect: number;
+  /** Total answers submitted, retries included. */
+  attempts: number;
+  /** correct / seen: share of seen questions currently answered right. */
   accuracyPct: number | null;
 }
 
@@ -18,14 +24,15 @@ export function domainStats(cert: Certification, progress: CertProgress): Domain
     let seen = 0;
     let correct = 0;
     let incorrect = 0;
+    let attempts = 0;
     for (const q of qs) {
       const s = progress.questions[q.id];
       if (!s) continue;
       seen++;
-      correct += s.correct;
-      incorrect += s.incorrect;
+      if (s.lastResult === "correct") correct++;
+      else incorrect++;
+      attempts += s.correct + s.incorrect;
     }
-    const attempts = correct + incorrect;
     return {
       domainId: d.id,
       domainName: d.name,
@@ -34,7 +41,8 @@ export function domainStats(cert: Certification, progress: CertProgress): Domain
       seen,
       correct,
       incorrect,
-      accuracyPct: attempts ? Math.round((correct / attempts) * 100) : null,
+      attempts,
+      accuracyPct: seen ? Math.round((correct / seen) * 100) : null,
     };
   });
 }
